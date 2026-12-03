@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a5cf0"/><stop offset="1" stop-color="#2338b8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e23a48"/><stop offset="1" stop-color="#c92836"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#5a0a0f" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#red)"/>
+  <rect y="150" width="512" height="212" fill="url(#gold)"/>
+  <g filter="url(#sh)">
+    <path d="M96 118 h320 a52 52 0 0 1 52 52 v150 a52 52 0 0 1 -52 52 h-150 l-78 66 v-66 h-92 a52 52 0 0 1 -52 -52 v-150 a52 52 0 0 1 52 -52 z" fill="#ffffff"/>
+  </g>
+  <text x="256" y="292" text-anchor="middle" font-family="'Arial Rounded MT Bold', 'Arial Black', Arial, sans-serif" font-weight="700" font-size="128" fill="#2540c8" letter-spacing="-2">Hello!</text>
+</svg>
