@@ -3509,6 +3509,11 @@ function stopSpeech() { if (speechRec) { const r = speechRec; speechRec = null; 
 function listenEnglish(mic, setSt, onAlts, isDone) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR || isDone()) return;
+  if (location.protocol === "file:") {
+    // otwarty jako plik z dysku: Chrome nie pamięta zgody na mikrofon i rozpoznawanie się zacina
+    setSt("Mikrofon nie działa, gdy kurs jest otwarty jako plik z dysku. Otwórz kurs ze strony internetowej albo ikonką „Uruchom kurs” – wtedy Chrome zapamięta zgodę na mikrofon.", "err");
+    return;
+  }
   if (speechRec) { stopSpeech(); return; }          // drugie kliknięcie = zatrzymaj
   if (window.speechSynthesis) window.speechSynthesis.cancel();  // lektor nie może mówić do mikrofonu
 
