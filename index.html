@@ -6,6 +6,7 @@
 <title>Angielski — trening struktur A1–C1</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Angielski">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -122,12 +123,13 @@ body {
   min-height: 52px; padding: 8px 14px; border-radius: 12px; cursor: pointer;
   border: 2px solid var(--border); background: var(--card); color: var(--text); font: inherit;
 }
+.voice-opt > span { flex: 1 1 auto; }
+.voice-opt small { text-align: right; }
 .voice-opt.active { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 .voice-opt small { color: var(--muted); font-size: max(16px, 0.85rem); }
 /* wszystkie przyciski wygodne do kliknięcia palcem */
 button { min-height: 48px; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
-.level-tab.active { background: var(--red) !important; border-color: var(--red) !important; color: var(--on-accent) !important; }
 
 /* --- Widoki --- */
 .view { display: none; animation: fade 0.25s ease; }
@@ -139,11 +141,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   display: flex; align-items: center; gap: 8px;
   justify-content: center; flex-wrap: wrap; margin-bottom: 18px;
 }
-.len-label { color: var(--muted); font-size: 0.9rem; }
+.len-label { color: var(--muted); font-size: 1rem; }
 .len-opt {
   border: 1px solid var(--border); background: var(--card);
   color: var(--text); border-radius: 999px; padding: 6px 16px;
-  font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
 }
 .len-opt:hover { border-color: var(--accent); }
 .len-opt.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -160,13 +162,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   cursor: pointer; transition: all 0.15s;
 }
 .level-tab:hover { border-color: var(--accent); transform: translateY(-1px); }
-.level-tab.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
+.level-tab.active { background: var(--red); border-color: var(--red); color: var(--on-accent); box-shadow: var(--shadow); }
 .lvl-id { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; }
 .lvl-name { font-size: max(16px, 0.68rem); }
 
 .level-desc {
   text-align: center; color: var(--muted);
-  font-size: 0.9rem; margin: 0 0 20px;
+  font-size: 1rem; margin: 0 0 20px;
 }
 
 /* --- Karty struktur --- */
@@ -203,7 +205,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 /* --- Trening --- */
 .link-back {
   background: none; border: none; color: var(--muted);
-  font-size: 0.9rem; cursor: pointer; padding: 0; margin-bottom: 14px;
+  font-size: 1rem; cursor: pointer; padding: 0; margin-bottom: 14px;
 }
 .link-back:hover { color: var(--accent); }
 
@@ -309,11 +311,11 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .done-stats span { font-size: max(16px, 0.78rem); color: var(--muted); }
 
 .done-mistakes { text-align: left; margin-bottom: 22px; }
-.done-mistakes h4 { margin: 0 0 10px; font-size: 0.95rem; }
+.done-mistakes h4 { margin: 0 0 10px; font-size: 1rem; }
 .no-mistakes { text-align: center; color: var(--good); font-weight: 600; padding: 10px 0; }
 .mistake {
   display: flex; justify-content: space-between; gap: 12px;
-  padding: 8px 12px; background: var(--card-2); border-radius: 10px; margin-bottom: 6px; font-size: 0.9rem;
+  padding: 8px 12px; background: var(--card-2); border-radius: 10px; margin-bottom: 6px; font-size: 1rem;
 }
 .m-pl { color: var(--muted); }
 .m-en { font-weight: 700; text-align: right; }
@@ -345,17 +347,17 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
   0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
   50% { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0); }
 }
-.speak-status { font-size: 0.95rem; color: var(--muted); text-align: center; min-height: 1.2em; }
+.speak-status { font-size: 1rem; color: var(--muted); text-align: center; min-height: 1.2em; }
 .speak-status.live { color: var(--accent); font-weight: 700; }
 .speak-status.err { color: var(--bad); font-weight: 600; }
-.speak-unsupported { color: var(--muted); font-size: 0.92rem; text-align: center; line-height: 1.5; }
+.speak-unsupported { color: var(--muted); font-size: 1rem; text-align: center; line-height: 1.5; }
 .speak-skip { font-size: max(16px, 0.85rem); padding: 8px 16px; }
 
 /* --- Przełącznik sekcji: Gramatyka / Słówka --- */
 .section-switch { display: flex; gap: 8px; justify-content: center; margin-bottom: 18px; }
 .section-btn {
   border: 1px solid var(--border); background: var(--card); color: var(--text);
-  border-radius: 999px; padding: 8px 20px; font-size: 0.95rem; font-weight: 700;
+  border-radius: 999px; padding: 8px 20px; font-size: 1rem; font-weight: 700;
   cursor: pointer; font-family: inherit; transition: all 0.15s;
 }
 .section-btn:hover { border-color: var(--accent); }
@@ -378,11 +380,11 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .cw-ai:hover:not(:disabled) { border-color: var(--accent); }
 .cw-ai:disabled { opacity: 0.4; cursor: default; }
 .cw-ai.busy { opacity: 0.6; }
-.cw-status { font-size: 0.9rem; color: var(--muted); min-height: 1.1em; }
+.cw-status { font-size: 1rem; color: var(--muted); min-height: 1.1em; }
 .cw-status.err { color: var(--bad); }
 .cw-status.ok { color: var(--good); }
 .custom-list { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-.cw-empty { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 8px; }
+.cw-empty { text-align: center; color: var(--muted); font-size: 1rem; padding: 8px; }
 .cw-item {
   display: flex; align-items: center; gap: 10px;
   background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
@@ -394,7 +396,8 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
   font-size: max(16px, 0.84rem); color: var(--muted); font-style: italic; margin-top: 2px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.cw-del { flex: none; background: none; border: none; color: var(--muted); font-size: 1.15rem; cursor: pointer; }
+.cw-del { flex: none; min-width: 48px; min-height: 48px; padding: 0 10px; background: none; border: 2px solid var(--border); border-radius: 10px; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.cw-del.armed { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
 .cw-del:hover { color: var(--bad); }
 .cw-select { cursor: pointer; appearance: auto; }
 .cw-group { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 10px 2px 0; }
@@ -435,7 +438,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .fc-actions .btn { flex: 1; }
 .fc-example {
   display: flex; align-items: center; gap: 8px; justify-content: center;
-  margin-top: 6px; font-style: italic; font-size: 0.9rem; line-height: 1.4; padding: 0 6px;
+  margin-top: 6px; font-style: italic; font-size: 1rem; line-height: 1.4; padding: 0 6px;
 }
 .flashcard-front .fc-example { color: var(--muted); }
 .flashcard-back .fc-example { color: rgba(255, 255, 255, 0.92); }
@@ -447,7 +450,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .dict-hint { font-size: max(16px, 0.85rem); color: var(--muted); margin-top: 8px; }
 .vocab-example {
   display: flex; align-items: center; gap: 10px; justify-content: center;
-  margin-top: 14px; font-style: italic; font-size: 0.98rem; line-height: 1.45;
+  margin-top: 14px; font-style: italic; font-size: 1rem; line-height: 1.45;
   background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
 }
 .vex-text { text-align: center; }
@@ -466,10 +469,10 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .vocab-reveal { text-align: center; margin-top: 16px; font-size: 1.35rem; font-weight: 800; color: var(--good); }
 .vocab-reveal.bad { color: var(--bad); }
 .vocab-pl-tr { text-align: center; margin-top: 8px; font-size: 1.1rem; font-weight: 600; color: var(--text); }
-.vocab-your { text-align: center; margin-top: 6px; color: var(--muted); font-size: 0.95rem; }
+.vocab-your { text-align: center; margin-top: 6px; color: var(--muted); font-size: 1rem; }
 .say-btn {
   border: 1px solid var(--border); background: var(--card); color: var(--accent);
-  border-radius: 50%; width: 40px; height: 40px; font-size: 1.05rem; cursor: pointer;
+  border-radius: 50%; width: 48px; height: 48px; font-size: 1.15rem; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; flex: none;
 }
 .say-btn:hover { border-color: var(--accent); }
@@ -479,7 +482,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .fb-listen { margin-top: 14px; }
 .listen-btn {
   border: 1px solid var(--border); background: var(--card-2); color: var(--accent);
-  border-radius: 10px; padding: 9px 16px; font-size: 0.9rem; font-weight: 700;
+  border-radius: 10px; padding: 9px 16px; font-size: 1rem; font-weight: 700;
   cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 7px;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
@@ -497,7 +500,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
   display: inline-block; font-size: max(16px, 0.75rem); font-weight: 700; color: var(--accent);
   background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; margin-bottom: 8px;
 }
-.loading-line { color: var(--muted); font-size: 0.95rem; padding: 10px 0; }
+.loading-line { color: var(--muted); font-size: 1rem; padding: 10px 0; }
 .loading-line::before {
   content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%;
   background: var(--accent); animation: blink 1s ease-in-out infinite; vertical-align: middle;
@@ -505,7 +508,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 @keyframes blink { 50% { opacity: 0.25; } }
 .ai-note { font-size: max(16px, 0.85rem); color: var(--muted); margin-top: 10px; }
 .ai-check { margin-top: 12px; }
-.ai-verdict { margin-top: 10px; padding: 10px 14px; border-radius: 10px; font-size: 0.95rem; background: var(--card-2); border: 1px solid var(--border); }
+.ai-verdict { margin-top: 10px; padding: 10px 14px; border-radius: 10px; font-size: 1rem; background: var(--card-2); border: 1px solid var(--border); }
 .ai-verdict.ok { background: var(--good-bg); color: var(--good); border-color: transparent; font-weight: 600; }
 
 /* --- Karta powtórek na dziś --- */
@@ -526,7 +529,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .panel-head h3 { margin: 0; font-size: 1.02rem; }
 .panel-sub { font-size: max(16px, 0.8rem); color: var(--muted); }
-.panel-text { color: var(--muted); font-size: 0.9rem; margin: 0 0 10px; }
+.panel-text { color: var(--muted); font-size: 1rem; margin: 0 0 10px; }
 .forecast { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 .fc-day { background: var(--card-2); border-radius: 10px; padding: 8px 10px; text-align: center; }
 .fc-day b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
@@ -537,14 +540,14 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .m-level { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: start; }
 .m-level > b { font-size: max(16px, 0.85rem); padding-top: 3px; }
 .m-cells { display: flex; flex-wrap: wrap; gap: 5px; }
-.m-cell { font-size: max(16px, 0.72rem); font-weight: 600; padding: 3px 8px; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m-cell { font-size: max(16px, 0.72rem); font-weight: 600; padding: 3px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
 .lv-good { background: var(--good-bg); color: var(--good); }
 .lv-ok { background: var(--fix-bg); color: var(--fix-text); }
 .lv-weak { background: var(--bad-bg); color: var(--bad); }
 .lv-none { background: var(--card-2); color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: max(16px, 0.78rem); color: var(--muted); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.sync-state { font-size: 0.9rem; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--card-2); color: var(--muted); }
+.sync-state { font-size: 1rem; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--card-2); color: var(--muted); }
 .sync-state.ok { background: var(--good-bg); color: var(--good); }
 .report-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 6px; }
 .report-box {
@@ -554,7 +557,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .report-box:focus { outline: none; border-color: var(--accent); }
 .demo-note { font-size: max(16px, 0.88rem); color: var(--fix-text); background: var(--fix-bg); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
 .table-wrap { overflow-x: auto; }
-.roster { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.roster { width: 100%; border-collapse: collapse; font-size: 1rem; }
 .roster th { text-align: left; font-size: max(16px, 0.72rem); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--border); }
 .roster td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .roster tr.row { cursor: pointer; }
@@ -577,12 +580,12 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .recent { display: grid; gap: 4px; font-size: max(16px, 0.86rem); }
 .recent div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 10px; background: var(--card-2); border-radius: 8px; }
 .recent span:last-child { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
-.howto { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.9rem; display: grid; gap: 6px; }
+.howto { margin: 0; padding-left: 20px; color: var(--muted); font-size: 1rem; display: grid; gap: 6px; }
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px));
   background: var(--text); color: var(--bg); border-radius: 12px; padding: 12px 16px;
-  font-size: 0.9rem; line-height: 1.4; box-shadow: var(--shadow);
+  font-size: 1rem; line-height: 1.4; box-shadow: var(--shadow);
 }
 [hidden] { display: none !important; }
 .goal-card h3, .toc-box summary { margin: 0 0 8px; font-size: 1.1rem; }
@@ -609,7 +612,6 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .reward-toast { background: var(--accent); color: var(--on-accent); font-weight: 700; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 .inline-say { min-height: 48px; width: 48px; height: 48px; }
 .sound-log { white-space: pre-wrap; margin: 6px 0 0; min-height: 0; }
-.inline-say-old { width: 32px; height: 32px; font-size: 0.9rem; vertical-align: middle; margin-left: 6px; }
 .danger-link { background: none; border: none; color: var(--bad); font: inherit; font-size: max(16px, 0.85rem); cursor: pointer; padding: 0; text-decoration: underline; }
 /* --- Czasowniki nieregularne --- */
 .section-switch { flex-wrap: wrap; }
@@ -641,7 +643,7 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .irr-count { text-align: center; color: var(--muted); font-size: max(16px, 0.85rem); margin: 10px 0 0; }
 @media (max-width: 480px) {
   .irr-inputs { grid-template-columns: 1fr; }
-  .irr-cols { font-size: 0.9rem; }
+  .irr-cols { font-size: 1rem; }
 }
 
 button:focus-visible, .struct-card:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -3335,6 +3337,7 @@ function currentDrill() {
 }
 
 function renderDrill() {
+  stopSpeech();   // nowe zdanie = koniec słuchania poprzedniego
   checked = false;
   const drill = currentDrill();
   const s = session;
@@ -3528,12 +3531,14 @@ function listenEnglish(mic, setSt, onAlts, isDone) {
     resultTimer = setTimeout(() => { if (!got) fail("Nie dostałem wyniku rozpoznawania. Rozpoznawanie mowy w Chrome potrzebuje internetu – sprawdź połączenie i spróbuj jeszcze raz."); }, 8000);
   };
   rec.onresult = (e) => {
-    got = true;
     clearTimeout(noSoundTimer); clearTimeout(resultTimer);
+    if (speechRec !== rec || isDone()) return;   // wynik spóźniony – już inne zadanie
+    got = true;
     onAlts(Array.from(e.results[0]).map((r) => r.transcript));
   };
   rec.onerror = (e) => {
     clearTimeout(noSoundTimer); clearTimeout(resultTimer);
+    if (speechRec && speechRec !== rec) return;   // już słucha nowe rozpoznawanie
     mic.classList.remove("listening");
     if (e.error === "aborted") return;
     failed = true;
@@ -3545,7 +3550,8 @@ function listenEnglish(mic, setSt, onAlts, isDone) {
   };
   rec.onend = () => {
     clearTimeout(noSoundTimer); clearTimeout(resultTimer);
-    if (speechRec === rec) speechRec = null;
+    if (speechRec && speechRec !== rec) return;   // już słucha nowe rozpoznawanie
+    speechRec = null;
     mic.classList.remove("listening");
     if (!got && !isDone() && !failed) setSt("Kliknij 🎤 i spróbuj ponownie", "");
   };
@@ -3653,8 +3659,16 @@ function renderVoicePanel() {
     (b.localService - a.localService) || accentName(a.lang).localeCompare(accentName(b.lang), "pl") || a.name.localeCompare(b.name));
   const cur = window.speechSynthesis ? pickEnglishVoice() : null;
   panel.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "panel-head";
   const h = document.createElement("h3");
   h.textContent = "Wybierz głos lektora";
+  const closeTop = document.createElement("button");
+  closeTop.type = "button";
+  closeTop.className = "btn btn-ghost";
+  closeTop.textContent = "✕ Zamknij";
+  closeTop.addEventListener("click", toggleVoicePanel);
+  head.append(h, closeTop);
   const p = document.createElement("p");
   p.className = "panel-text";
   p.textContent = list.length
@@ -3684,7 +3698,7 @@ function renderVoicePanel() {
   close.className = "btn btn-ghost";
   close.textContent = "Zamknij";
   close.addEventListener("click", toggleVoicePanel);
-  panel.append(h, p, box, close);
+  panel.append(head, p, box, close);
 }
 function toggleVoicePanel() {
   const panel = document.getElementById("voicePanel");
@@ -4171,6 +4185,8 @@ function renderHome() {
 // --- Nawigacja między widokami ---
 function switchView(name) {
   stopSpeech();   // wyjście z ekranu wyłącza mikrofon
+  const vp = document.getElementById("voicePanel");
+  if (vp && !vp.hidden) toggleVoicePanel();
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.getElementById("view-" + name).classList.add("active");
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -5327,6 +5343,7 @@ function vocabScoreText() {
 }
 
 function renderVocabItem() {
+  stopSpeech();
   vocabChecked = false;
   const s = vocabSession, w = s.queue[s.idx], total = s.queue.length;
   document.getElementById("vocabCounter").textContent = `${Math.min(s.idx + 1, total)} / ${total}`;
@@ -5695,8 +5712,15 @@ function renderCustomList() {
           <div class="cw-item-word">${escapeHtml(w.en)} <span>— ${escapeHtml(w.pl)}</span></div>
           ${w.ex ? `<div class="cw-item-ex">${escapeHtml(w.ex)}</div>` : ""}
         </div>
-        <button class="cw-del" type="button" aria-label="Usuń" title="Usuń">🗑</button>`;
-      item.querySelector(".cw-del").addEventListener("click", () => {
+        <button class="cw-del" type="button">🗑 Usuń</button>`;
+      const del = item.querySelector(".cw-del");
+      del.addEventListener("click", () => {
+        // pierwsze kliknięcie pyta, drugie usuwa
+        if (!del.classList.contains("armed")) {
+          del.classList.add("armed"); del.textContent = "Na pewno usunąć?";
+          setTimeout(() => { if (del.isConnected) { del.classList.remove("armed"); del.textContent = "🗑 Usuń"; } }, 4000);
+          return;
+        }
         customWords.splice(i, 1); saveCustomWords(); renderCustomList();
       });
       list.appendChild(item);
@@ -5917,8 +5941,9 @@ function pctClass(p) { return p >= 90 ? "lv-good" : p >= 70 ? "lv-ok" : "lv-weak
 
 const STATS_KEY = "eng_stats_v1";
 let stats = lsJSON(STATS_KEY, null) || {};
+if (typeof stats !== "object" || Array.isArray(stats)) stats = {};
 if (!Array.isArray(stats.recent)) stats.recent = [];
-if (!stats.totals) stats.totals = { sessions: 0, answered: 0, correct: 0 };
+if (!stats.totals || typeof stats.totals !== "object") stats.totals = { sessions: 0, answered: 0, correct: 0 };
 if (!stats.days || typeof stats.days !== "object") stats.days = {};
 
 let nick = lsGet("eng_nick", "");
@@ -6095,7 +6120,7 @@ function personalDoc() { return cloud.db.doc("data/users/" + cloud.uid + "/state
 async function pullPersonal() {
   try {
     const snap = await personalDoc().get();
-    if (snap.exists) mergeState(snap.data());
+    if (snap.exists) { mergeState(snap.data()); markBadgesSilently(); }
   } catch (e) {}
 }
 
@@ -6240,7 +6265,7 @@ function tile(value, label) {
 
 function shortTitle(t) {
   const s = String(t).split(" — ")[0];
-  return s.length > 26 ? s.slice(0, 25) + "…" : s;
+  return s;
 }
 
 // Siatka opanowania: poziom → komórki struktur pokolorowane wg najlepszego wyniku.
@@ -7150,6 +7175,10 @@ function checkNewBadges() {
   lsSet(BADGES_KEY, JSON.stringify(badgesSeen));
   showToast("🏅 Nowa odznaka: " + nowe.map((b) => b.icon + " " + b.name).join(", "));
 }
+function markBadgesSilently() {
+  BADGES.forEach((b) => { if (badgesSeen.indexOf(b.id) === -1 && badgeOk(b)) badgesSeen.push(b.id); });
+  lsSet(BADGES_KEY, JSON.stringify(badgesSeen));
+}
 function renderBadges() {
   const el = document.getElementById("badgeGrid");
   if (!el) return;
@@ -7197,6 +7226,7 @@ function backupKeys() {
 function backupDownload() {
   const data = {};
   try { backupKeys().forEach((k) => { data[k] = localStorage.getItem(k); }); } catch (e) {}
+  if (!Object.keys(data).length) { setBackupStatus("Nie ma jeszcze żadnych postępów do zapisania (albo przeglądarka blokuje pamięć).", "err"); return; }
   const blob = new Blob([JSON.stringify({ app: "angielski-w-praktyce", wersja: 1, zapisano: new Date().toISOString(), dane: data }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -7223,15 +7253,17 @@ function backupRead(file) {
       return;
     }
     const keys = Object.keys(obj.dane).filter((k) => k.indexOf("eng_") === 0 && typeof obj.dane[k] === "string");
+    if (!keys.length) { setBackupStatus("Ta kopia jest pusta. Nic nie zmieniłem.", "err"); return; }
     backupPending = { keys: keys, dane: obj.dane };
     document.getElementById("backupConfirm").hidden = false;
     document.getElementById("backupConfirmText").textContent =
       "Kopia z " + (String(obj.zapisano || "").slice(0, 10) || "nieznanej daty") + ". Wczytanie ZASTĄPI obecne postępy na tym urządzeniu. Kontynuować?";
   };
+  r.onerror = () => setBackupStatus("Nie udało się odczytać tego pliku. Nic nie zmieniłem.", "err");
   r.readAsText(file);
 }
 function backupApply() {
-  if (!backupPending) return;
+  if (!backupPending || !backupPending.keys.length) return;
   backupKeys().forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
   backupPending.keys.forEach((k) => { try { localStorage.setItem(k, backupPending.dane[k]); } catch (e) {} });
   location.reload();
@@ -7277,8 +7309,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("backupYes").addEventListener("click", backupApply);
   // odznaki zdobyte wcześniej zapisujemy po cichu (bez wyskakującego okienka przy pierwszym uruchomieniu)
-  BADGES.forEach((b) => { if (badgesSeen.indexOf(b.id) === -1 && badgeOk(b)) badgesSeen.push(b.id); });
-  lsSet(BADGES_KEY, JSON.stringify(badgesSeen));
+  markBadgesSilently();
   document.getElementById("themeToggle").addEventListener("click", () => {
     const next = effectiveDark() ? "light" : "dark";
     lsSet(THEME_KEY, next);
