@@ -491,6 +491,14 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 
 /* --- Przycisk „Dalej" --- */
 .continue-row { margin-top: 14px; }
+.self-rec { margin-top: 14px; padding: 12px 14px; border: 2px dashed var(--accent); border-radius: 12px; }
+.self-rec-title { font-weight: 700; font-size: 1.15rem; margin: 0 0 8px; }
+.self-rec-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.self-rec-btns .listen-btn { margin: 0; }
+.self-rec-btns .listen-btn:disabled { opacity: 0.7; border-style: dashed; cursor: not-allowed; }
+.listen-btn.recording { background: var(--bad); color: var(--on-accent); border-color: var(--bad); }
+.self-rec-status { margin-top: 8px; font-weight: 600; min-height: 1.2em; }
+.self-rec-status.err { color: var(--bad); }
 .continue-btn { width: 100%; }
 
 /* --- Trening: pasek górny, chip AI, ładowanie, sprawdzanie przez Claude --- */
@@ -3500,7 +3508,181 @@ function setSpeakStatus(text, cls) {
 }
 
 let speechRec = null;
-function stopSpeech() { if (speechRec) { const r = speechRec; speechRec = null; try { r.abort(); } catch (e) {} } }
+let speechToken = 0;          // każde nowe kliknięcie 🎤 / nowe zdanie dostaje nowy numer
+let speechEndWait = null;     // obietnica: „poprzednie słuchanie już się zamknęło”
+function stopSpeech() {
+  stopSelfRecording();
+  finishAnswerRecording();
+  answerRecForResult = null;
+  speechToken++;
+  if (speechRec) { const r = speechRec; speechRec = null; try { r.abort(); } catch (e) {} }
+}
+
+/* ---------- Nagraj siebie i porównaj z lektorem ----------
+   Osobny przycisk, NIE w trakcie rozpoznawania: równoczesne otwieranie mikrofonu
+   przez nagrywanie i rozpoznawanie psuło rozpoznawanie na Macu. */
+let selfRec = null;       // { recorder, stream, timer }
+let selfAudio = null;     // ostatnio odtwarzane nagranie
+let selfUrl = null;       // adres ostatniego nagrania (zwalniany przy nowym)
+function stopSelfRecording() {
+  if (selfAudio) { try { selfAudio.pause(); } catch (e) {} selfAudio = null; }
+  if (!selfRec) return;
+  const r = selfRec; selfRec = null;
+  r.cancelled = true;       // przerwane (np. „Dalej”) – nagrania nie odtwarzamy
+  clearTimeout(r.timer);
+  try { if (r.recorder.state !== "inactive") r.recorder.stop(); } catch (e) {}
+  r.stream.getTracks().forEach((t) => t.stop());
+}
+
+/* ---------- Nagranie odpowiedzi w trakcie rozpoznawania ----------
+   Startuje dopiero, gdy rozpoznawanie już nagrywa (onaudiostart), więc mu nie przeszkadza.
+   Gdyby mimo to rozpoznawanie „ogłuchło”, wyłączamy to nagrywanie do końca wizyty. */
+let answerRec = null;            // { recorder, stream, chunks, resolve, cancelled }
+let answerRecForResult = null;   // obietnica z adresem nagrania ostatniej ocenionej odpowiedzi
+let answerRecOn = true;
+let answerRecDeaf = 0;
+let answerUrl = null;
+function startAnswerRecording() {
+  if (!answerRecOn || answerRec || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return;
+  const a = answerRec = { recorder: null, stream: null, chunks: [], resolve: null, cancelled: false };
+  a.promise = new Promise((r) => { a.resolve = r; });
+  navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+    a.stream = stream;
+    if (a.cancelled) { stream.getTracks().forEach((t) => t.stop()); a.resolve(null); return; }
+    let recorder;
+    try { recorder = a.recorder = new MediaRecorder(stream); }
+    catch (e) { stream.getTracks().forEach((t) => t.stop()); throw e; }
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size && !a.discard) a.chunks.push(e.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      if (a.discard || !a.chunks.length) { a.resolve(null); return; }
+      if (answerUrl) URL.revokeObjectURL(answerUrl);
+      answerUrl = URL.createObjectURL(new Blob(a.chunks, { type: a.chunks[0].type || "audio/webm" }));
+      a.resolve(answerUrl);
+    };
+    recorder.start();
+  }).catch(() => { answerRecOn = false; a.resolve(null); });
+}
+// Kończy nagrywanie odpowiedzi; zwraca obietnicę z adresem nagrania (albo null).
+function finishAnswerRecording(discard) {
+  const a = answerRec;
+  if (!a) return Promise.resolve(null);
+  answerRec = null;
+  a.cancelled = true;
+  if (discard) a.chunks.length = 0, a.discard = true;
+  if (a.recorder && a.recorder.state !== "inactive") { try { a.recorder.stop(); } catch (e) { a.resolve(null); } }
+  else if (a.stream) { a.stream.getTracks().forEach((t) => t.stop()); a.resolve(null); }
+  return a.promise;
+}
+function takeAnswerRecording() { const p = answerRecForResult; answerRecForResult = null; return p; }
+
+// container – gdzie dodać ramkę, text – zdanie/słowo, playTeacher() – odtwarza lektora,
+// firstRec – obietnica z nagraniem odpowiedzi (od razu można jej posłuchać)
+function addSelfRecord(container, text, playTeacher, firstRec) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return;
+  const box = document.createElement("div");
+  box.className = "self-rec";
+  box.innerHTML = `<div class="self-rec-title">🎧 Porównaj swoją wymowę z lektorem</div>
+    <div class="self-rec-btns">
+      <button type="button" class="listen-btn" data-r="rec">🎙️ Nagraj siebie</button>
+      <button type="button" class="listen-btn" data-r="me" disabled>▶ Posłuchaj siebie</button>
+      <button type="button" class="listen-btn" data-r="teacher">🔊 Posłuchaj lektora</button>
+    </div>
+    <div class="self-rec-status" role="status" aria-live="polite"></div>`;
+  container.appendChild(box);
+  const recBtn = box.querySelector('[data-r="rec"]');
+  const meBtn = box.querySelector('[data-r="me"]');
+  const st = box.querySelector(".self-rec-status");
+  const setSt = (t, err) => { st.textContent = t; st.className = "self-rec-status" + (err ? " err" : ""); };
+  let myUrl = null;
+  if (!firstRec) setSt("Najpierw kliknij „Nagraj siebie”, potem posłuchaj siebie i lektora.");
+  if (firstRec) {
+    meBtn.textContent = "⏳ Chwileczkę…";
+    firstRec.then((url) => {
+      if (url) {
+        myUrl = url;
+        meBtn.disabled = false;
+        recBtn.textContent = "🎙️ Nagraj jeszcze raz";
+        setSt("Posłuchaj swojej odpowiedzi i lektora. Jeśli coś brzmi inaczej – nagraj się jeszcze raz.");
+      } else {
+        setSt("Kliknij „Nagraj siebie”, żeby usłyszeć swoją wymowę.");
+      }
+      meBtn.textContent = "▶ Posłuchaj siebie";
+    });
+  }
+
+  box.querySelector('[data-r="teacher"]').addEventListener("click", () => {
+    if (selfAudio) { try { selfAudio.pause(); } catch (e) {} }
+    playTeacher();
+  });
+  meBtn.addEventListener("click", () => {
+    if (!myUrl) return;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (selfAudio) { try { selfAudio.pause(); } catch (e) {} }
+    selfAudio = new Audio(myUrl);
+    selfAudio.play().catch(() => setSt("Nie udało się odtworzyć nagrania.", true));
+  });
+  recBtn.addEventListener("click", () => {
+    if (selfRec) { selfRec.recorder.stop(); return; }   // drugie kliknięcie = koniec nagrania
+    if (speechRec) stopSpeech();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (location.protocol === "file:") {
+      setSt("Nagrywanie nie działa, gdy kurs jest otwarty jako plik z dysku. Otwórz kurs ze strony internetowej albo ikonką „Kurs angielskiego” na Biurku.", true);
+      return;
+    }
+    recBtn.disabled = true;
+    setSt("Chwileczkę… włączam mikrofon");
+    waitSpeechEnd().then(() => navigator.mediaDevices.getUserMedia({ audio: true })).then((stream) => {
+      if (!document.body.contains(box)) { stream.getTracks().forEach((t) => t.stop()); return; }
+      const chunks = [];
+      let recorder;
+      try { recorder = new MediaRecorder(stream); }
+      catch (e) { stream.getTracks().forEach((t) => t.stop()); throw e; }
+      let resolveEnd;
+      speechEndWait = new Promise((r) => { resolveEnd = r; });   // następne rozpoznawanie poczeka na zwolnienie mikrofonu
+      const me = selfRec = { recorder, stream, timer: null, cancelled: false };
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.onstart = () => {
+        recBtn.disabled = false;
+        recBtn.textContent = "⏹ Zakończ nagranie";
+        recBtn.classList.add("recording");
+        setSt("🔴 Nagrywam – powiedz: " + text);
+        selfRec && (selfRec.timer = setTimeout(() => { try { recorder.stop(); } catch (e) {} }, 8000));
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (selfRec === me) { clearTimeout(me.timer); selfRec = null; }
+        setTimeout(resolveEnd, 300);
+        if (me.cancelled || !document.body.contains(box)) return;   // przeszliśmy dalej – nic nie odtwarzamy
+        recBtn.disabled = false;
+        recBtn.textContent = "🎙️ Nagraj jeszcze raz";
+        recBtn.classList.remove("recording");
+        if (!chunks.length) { setSt("Nagranie jest puste. Spróbuj jeszcze raz.", true); return; }
+        if (selfUrl) URL.revokeObjectURL(selfUrl);
+        myUrl = selfUrl = URL.createObjectURL(new Blob(chunks, { type: chunks[0].type || "audio/webm" }));
+        meBtn.disabled = false;
+        setSt("✔ Gotowe. Posłuchaj siebie, a potem lektora.");
+        meBtn.click();   // od razu odtwarzamy własne nagranie
+      };
+      recorder.start();
+    }).catch((err) => {
+      recBtn.disabled = false;
+      const name = err && err.name;
+      if (name === "NotAllowedError" || name === "SecurityError") setSt(MIC_BLOCKED, true);
+      else if (name === "NotFoundError") setSt("Nie ma działającego mikrofonu. Podłącz mikrofon albo wybierz inny w ustawieniach Chrome.", true);
+      else setSt("Nie udało się włączyć nagrywania. Spróbuj jeszcze raz.", true);
+    });
+  });
+}
+
+// Czeka, aż Chrome naprawdę zamknie poprzednie rozpoznawanie (najdłużej 1,5 s).
+// Na Macu nowe słuchanie uruchomione zbyt szybko po poprzednim potrafiło nie dostawać dźwięku
+// („Słucham…” bez końca przy drugim i kolejnych zdaniach).
+function waitSpeechEnd() {
+  if (!speechEndWait) return Promise.resolve();
+  return Promise.race([speechEndWait, new Promise((r) => setTimeout(r, 1500))])
+    .then(() => new Promise((r) => setTimeout(r, 250)));
+}
 
 // Rozpoznawanie mowy. Bez wcześniejszego getUserMedia: na Macu w Chrome otwarcie i zamknięcie mikrofonu
 // tuż przed startem rozpoznawania potrafiło dawać „ciszę” (pulsowanie bez końca). Przeglądarka sama zapyta o zgodę.
@@ -3511,61 +3693,112 @@ function listenEnglish(mic, setSt, onAlts, isDone) {
   if (!SR || isDone()) return;
   if (location.protocol === "file:") {
     // otwarty jako plik z dysku: Chrome nie pamięta zgody na mikrofon i rozpoznawanie się zacina
-    setSt("Mikrofon nie działa, gdy kurs jest otwarty jako plik z dysku. Otwórz kurs ze strony internetowej albo ikonką „Uruchom kurs” – wtedy Chrome zapamięta zgodę na mikrofon.", "err");
+    setSt("Mikrofon nie działa, gdy kurs jest otwarty jako plik z dysku. Otwórz kurs ze strony internetowej albo ikonką „Kurs angielskiego” na Biurku – wtedy Chrome zapamięta zgodę na mikrofon.", "err");
     return;
   }
-  if (speechRec) { stopSpeech(); return; }          // drugie kliknięcie = zatrzymaj
+  if (speechRec || mic.classList.contains("listening")) {   // drugie kliknięcie = zatrzymaj
+    stopSpeech();
+    mic.classList.remove("listening");
+    setSt("Kliknij 🎤 i spróbuj ponownie", "");
+    return;
+  }
   if (window.speechSynthesis) window.speechSynthesis.cancel();  // lektor nie może mówić do mikrofonu
+  if (selfAudio) { try { selfAudio.pause(); } catch (e) {} selfAudio = null; }  // ani nasze nagranie
 
-  const rec = speechRec = new SR();
-  rec.lang = "en-US";
-  rec.interimResults = false;
-  rec.maxAlternatives = 5;
-
+  const token = ++speechToken;
   mic.classList.add("listening");
-  setSt("Słucham… mów teraz (kliknij 🎤 jeszcze raz, żeby przerwać)", "live");
+  setSt("Chwileczkę… włączam mikrofon", "live");
+  waitSpeechEnd().then(() => {
+    if (token !== speechToken || isDone() || !document.body.contains(mic)) return;  // w międzyczasie przerwano
+    listenOnce(1);
+  });
 
-  let got = false, sound = false, failed = false, resultTimer = null;
-  const fail = (text) => { failed = true; setSt(text, "err"); stopSpeech(); };
-  // Bezpieczniki: bez dźwięku przez 6 s albo bez wyniku 8 s po zakończeniu mówienia – kończymy z wyjaśnieniem.
-  const noSoundTimer = setTimeout(() => { if (!sound && !got) fail(
-    "Mikrofon nic nie słyszy. Sprawdź, który mikrofon wybrał Chrome: kliknij ikonę mikrofonu po prawej stronie paska adresu → Zarządzaj → wybierz właściwy mikrofon. Potem kliknij 🎤 jeszcze raz."); }, 6000);
-  rec.onsoundstart = () => { sound = true; setSt("Słyszę Cię… 👂", "live"); };
-  rec.onspeechend = () => {
-    setSt("Sprawdzam, co powiedziałeś…", "live");
-    resultTimer = setTimeout(() => { if (!got) fail("Nie dostałem wyniku rozpoznawania. Rozpoznawanie mowy w Chrome potrzebuje internetu – sprawdź połączenie i spróbuj jeszcze raz."); }, 8000);
-  };
-  rec.onresult = (e) => {
-    clearTimeout(noSoundTimer); clearTimeout(resultTimer);
-    if (speechRec !== rec || isDone()) return;   // wynik spóźniony – już inne zadanie
-    got = true;
-    onAlts(Array.from(e.results[0]).map((r) => r.transcript));
-  };
-  rec.onerror = (e) => {
-    clearTimeout(noSoundTimer); clearTimeout(resultTimer);
-    if (speechRec && speechRec !== rec) return;   // już słucha nowe rozpoznawanie
-    mic.classList.remove("listening");
-    if (e.error === "aborted") return;
-    failed = true;
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") setSt(MIC_BLOCKED, "err");
-    else if (e.error === "no-speech") setSt("Nie usłyszałem nic — kliknij 🎤 i powiedz wyraźnie, bliżej komputera.", "err");
-    else if (e.error === "audio-capture") setSt("Nie ma działającego mikrofonu. Podłącz mikrofon albo wybierz inny w ustawieniach Chrome.", "err");
-    else if (e.error === "network") setSt("Rozpoznawanie mowy potrzebuje internetu. Sprawdź połączenie i spróbuj jeszcze raz.", "err");
-    else setSt("Rozpoznawanie nie zadziałało (" + e.error + "). Spróbuj ponownie.", "err");
-  };
-  rec.onend = () => {
-    clearTimeout(noSoundTimer); clearTimeout(resultTimer);
-    if (speechRec && speechRec !== rec) return;   // już słucha nowe rozpoznawanie
-    speechRec = null;
-    mic.classList.remove("listening");
-    if (!got && !isDone() && !failed) setSt("Kliknij 🎤 i spróbuj ponownie", "");
-  };
-  try {
-    rec.start();
-  } catch (err) {
-    speechRec = null;
-    mic.classList.remove("listening");
-    setSt("Nie udało się uruchomić mikrofonu. Spróbuj ponownie.", "err");
+  function listenOnce(attempt) {
+    const rec = speechRec = new SR();
+    rec.lang = "en-US";
+    rec.interimResults = false;
+    rec.maxAlternatives = 5;
+    let resolveEnd;
+    speechEndWait = new Promise((r) => { resolveEnd = r; });
+
+    // „Mów teraz” pokazujemy dopiero, gdy Chrome NAPRAWDĘ zaczął nagrywać (onaudiostart).
+    // Wcześniej napis pojawiał się od razu i początek zdania przepadał.
+    setSt(attempt === 1 ? "Chwileczkę… włączam mikrofon" : "Chwileczkę… włączam mikrofon jeszcze raz", "live");
+    rec.onaudiostart = () => {
+      if (speechRec !== rec) return;
+      setSt("🔴 Słucham – mów teraz! (kliknij 🎤 jeszcze raz, żeby przerwać)", "live");
+      if (attempt === 1) startAnswerRecording();   // nagranie odpowiedzi do późniejszego odsłuchu
+      clearTimeout(noSoundTimer);
+      noSoundTimer = setTimeout(onNoSound, noSoundMs);
+    };
+
+    let got = false, sound = false, failed = false, retrying = false, resultTimer = null;
+    const fail = (text) => { failed = true; setSt(text, "err"); mic.classList.remove("listening"); stopSpeech(); };
+    // Bezpiecznik: przy pierwszej próbie bez dźwięku przez 4 s – po cichu uruchamiamy mikrofon jeszcze raz
+    // (to naprawia „głuchy” mikrofon). Przy drugiej próbie po 6 s – komunikat z wyjaśnieniem.
+    const onNoSound = () => {
+      if (sound || got || speechRec !== rec) return;
+      if (attempt === 1) {
+        // dwa razy „głucho” przy nagrywaniu = nagrywanie mogło przeszkadzać – dalej słuchamy bez niego
+        if (answerRec && ++answerRecDeaf >= 2) answerRecOn = false;
+        finishAnswerRecording(true);
+        retrying = true;
+        try { rec.abort(); } catch (e) {}
+        waitSpeechEnd().then(() => {
+          if (token !== speechToken || isDone() || !document.body.contains(mic)) return;
+          listenOnce(2);
+        });
+      } else {
+        fail("Mikrofon nic nie słyszy. Sprawdź, który mikrofon wybrał Chrome: kliknij ikonę mikrofonu po prawej stronie paska adresu → Zarządzaj → wybierz właściwy mikrofon. Potem kliknij 🎤 jeszcze raz.");
+      }
+    };
+    const noSoundMs = attempt === 1 ? 4000 : 6000;
+    // liczymy od włączenia mikrofonu (onaudiostart), a do tego czasu – z zapasem
+    let noSoundTimer = setTimeout(onNoSound, noSoundMs + 2000);
+    rec.onsoundstart = () => { sound = true; if (speechRec === rec) setSt("Słyszę Cię… 👂", "live"); };
+    rec.onspeechend = () => {
+      if (speechRec !== rec) return;
+      setSt("Sprawdzam, co powiedziałeś…", "live");
+      resultTimer = setTimeout(() => { if (!got && speechRec === rec) fail("Nie dostałem wyniku rozpoznawania. Rozpoznawanie mowy w Chrome potrzebuje internetu – sprawdź połączenie i spróbuj jeszcze raz."); }, 8000);
+    };
+    rec.onresult = (e) => {
+      clearTimeout(noSoundTimer); clearTimeout(resultTimer);
+      if (speechRec !== rec || isDone()) return;   // wynik spóźniony – już inne zadanie
+      got = true;
+      setSt("", "");
+      answerRecForResult = finishAnswerRecording();
+      onAlts(Array.from(e.results[0]).map((r) => r.transcript));
+    };
+    rec.onerror = (e) => {
+      clearTimeout(noSoundTimer); clearTimeout(resultTimer);
+      if (speechRec !== rec || retrying) return;   // już słucha nowe rozpoznawanie albo ponawiamy
+      mic.classList.remove("listening");
+      if (e.error === "aborted") return;
+      failed = true;
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") setSt(MIC_BLOCKED, "err");
+      else if (e.error === "no-speech") setSt("Nie usłyszałem nic — kliknij 🎤 i powiedz wyraźnie, bliżej komputera.", "err");
+      else if (e.error === "audio-capture") setSt("Nie ma działającego mikrofonu. Podłącz mikrofon albo wybierz inny w ustawieniach Chrome.", "err");
+      else if (e.error === "network") setSt("Rozpoznawanie mowy potrzebuje internetu. Sprawdź połączenie i spróbuj jeszcze raz.", "err");
+      else setSt("Rozpoznawanie nie zadziałało (" + e.error + "). Spróbuj ponownie.", "err");
+    };
+    rec.onend = () => {
+      clearTimeout(noSoundTimer); clearTimeout(resultTimer);
+      if (!retrying) finishAnswerRecording();
+      resolveEnd();
+      if (speechRec !== rec || retrying) return;   // już słucha nowe rozpoznawanie albo ponawiamy
+      speechRec = null;
+      mic.classList.remove("listening");
+      if (!got && !isDone() && !failed) setSt("Kliknij 🎤 i spróbuj ponownie", "");
+    };
+    try {
+      rec.start();
+    } catch (err) {
+      clearTimeout(noSoundTimer);
+      resolveEnd();
+      speechRec = null;
+      mic.classList.remove("listening");
+      setSt("Nie udało się uruchomić mikrofonu. Spróbuj ponownie.", "err");
+    }
   }
 }
 
@@ -3851,6 +4084,7 @@ function renderFeedback(isCorrect, drill, correctTokens, userTokens, userRaw, op
     fb.appendChild(row);
     document.getElementById("listenBtn").addEventListener("click", () => playAudio(drill.en));
   }
+  if (spoken) addSelfRecord(fb, drill.en, () => playAudio(drill.en), takeAnswerRecording());
 }
 
 function sampleErrorText(e) {
@@ -3910,6 +4144,17 @@ async function aiVerify(drill, userRaw, btn, out) {
 }
 
 // Po udzieleniu odpowiedzi: zablokuj wejścia i pokaż przycisk „Dalej".
+// Po odpowiedzi ekran sam przesuwa się tak, żeby było widać wynik (bez przewijania ręką).
+// el – element, który ma się znaleźć u góry ekranu.
+function showResultOnScreen(el) {
+  if (!el) return;
+  setTimeout(() => {
+    const top = el.getBoundingClientRect().top + window.pageYOffset - 16;
+    const smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+  }, 60);
+}
+
 function showContinue() {
   const area = document.getElementById("answerArea");
   ["answerInput", "checkBtn", "micBtn", "speakSkip", "revealBtn"].forEach((id) => {
@@ -3923,7 +4168,8 @@ function showContinue() {
   area.appendChild(row);
   const btn = document.getElementById("continueBtn");
   btn.addEventListener("click", advance);
-  btn.focus();
+  btn.focus({ preventScroll: true });
+  showResultOnScreen(btn);   // „Dalej”, a pod nim wynik i odsłuch
 }
 
 function advance() {
@@ -5378,11 +5624,19 @@ function vocabAfterAnswer(w) {
     <button type="button" class="listen-btn" id="vocabSay">🔊 Odsłuchaj słowo</button>
     <button class="btn btn-primary continue-btn" id="vocabNext" style="margin-top:10px">${last ? "Zakończ →" : "Dalej →"}</button>`;
   area.appendChild(row);
+  if (vocabSession.activity === "speak") row.insertBefore(selfRecHolder(w), document.getElementById("vocabNext"));
   if (w.ex) document.getElementById("vocabExSay").addEventListener("click", () => playWord(w.ex, "vocabExSay"));
   document.getElementById("vocabSay").addEventListener("click", () => playWord(w.en, "vocabSay"));
   const nb = document.getElementById("vocabNext");
   nb.addEventListener("click", vocabAdvance);
-  nb.focus();
+  nb.focus({ preventScroll: true });
+  showResultOnScreen(document.getElementById("vocabFeedback") || row);
+}
+
+function selfRecHolder(w) {
+  const holder = document.createElement("div");
+  addSelfRecord(holder, w.en, () => playWord(w.en, null), takeAnswerRecording());
+  return holder;
 }
 
 function vocabAdvance() {
