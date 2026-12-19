@@ -3514,6 +3514,7 @@ function stopSpeech() {
   stopSelfRecording();
   finishAnswerRecording();
   answerRecForResult = null;
+  iosSayNext = null;
   speechToken++;
   if (speechRec) { const r = speechRec; speechRec = null; try { r.abort(); } catch (e) {} }
 }
@@ -3578,7 +3579,9 @@ function takeAnswerRecording() { const p = answerRecForResult; answerRecForResul
 
 // container – gdzie dodać ramkę, text – zdanie/słowo, playTeacher() – odtwarza lektora,
 // firstRec – obietnica z nagraniem odpowiedzi (od razu można jej posłuchać)
+let iosSayNext = null;   // iPhone: lektor czekający na koniec słuchania
 function addSelfRecord(container, text, playTeacher, firstRec) {
+  if (IOS) return;   // na iPhonie nagrywanie psuje rozpoznawanie mowy
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return;
   const box = document.createElement("div");
   box.className = "self-rec";
@@ -3684,6 +3687,85 @@ function waitSpeechEnd() {
     .then(() => new Promise((r) => setTimeout(r, 250)));
 }
 
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+/* ---------- MIKROFON NA iPHONE (2026-12-19) ----------
+   Błąd w systemie iPhone'a (bugs.webkit.org 321436): kolejne słuchanie rusza, ale nic nie słyszy.
+   Pomaga: krótkie zdanie lektora tuż przed słuchaniem i NIGDY nie przerywać słuchania (stop/abort).
+   Przerwane przez ucznia słuchanie samo dobiega końca, a jego wynik pomijamy. */
+let iosBusy = null, iosKeep = null;   // iosBusy: obietnica, że słuchanie się skończyło albo ucichło (na nią czeka lektor)
+let iosOpen = null, iosMiss = 0;      // iosOpen: słuchanie, którego iPhone jeszcze nie zamknął (zawsze najwyżej jedno); iosMiss: cisze z rzędu
+function iosListen(SR, o) {           // o: lang, phrase, voice, alts, live(), status(tekst), result(propozycje), fail(powód)
+  const synth = window.speechSynthesis;
+  const begin = () => {
+    if (!o.live()) return;
+    if (iosOpen) return iosOpen.join(o);
+    const r = new SR(); r.lang = o.lang; r.continuous = false; r.interimResults = false; r.maxAlternatives = o.alts;
+    let own = null, alts = null, err = "", over = false, started = false, timer = null, mine = null, release = null, closed;
+    const done = new Promise((ok) => { closed = ok; });
+    const free = () => { clearTimeout(timer); if (iosBusy === mine) iosBusy = null; if (release) release(); };
+    const watch = (ms, then) => { clearTimeout(timer); timer = setTimeout(then, ms); };
+    const end = () => {
+      if (over) return; over = true; free();
+      if (iosOpen === S) iosOpen = null;
+      closed();
+      const w = own; own = null;
+      if (w && w.live()) { iosMiss = 0; if (alts) w.result(alts); else w.fail(err); }
+    };
+    // długa cisza: słuchania nie wolno przerwać, więc tylko zwalniamy ekran i lektora
+    const quiet = () => {
+      if (over) return; free(); S.dirty = false;
+      const w = own; own = null;
+      if (w && w.live()) { iosMiss++; w.fail(iosMiss < 2 ? "quiet" : "deaf"); }
+    };
+    const take = (next) => {
+      own = next; mine = iosBusy = new Promise((ok) => { release = ok; });
+      next.status(started ? "listen" : "ask");
+      watch(started ? 15000 : 60000, quiet);   // przed startem czekamy długo: uczeń może dopiero czytać pytanie o zgodę
+    };
+    const S = iosOpen = {
+      dirty: false,   // mikrofon mógł usłyszeć lektora albo odpowiedź z poprzedniego zadania
+      join: (next) => {
+        if (!S.dirty && !alts) return take(next);
+        next.status("wait"); if (synth && synth.speaking) synth.cancel();
+        // czekamy, aż stare słuchanie się skończy; gdy 6 s nic nie przyszło, było w nim cicho i można je przejąć
+        let gone = false; const go = (then) => { if (gone) return; gone = true; if (next.live()) then(); };
+        done.then(() => setTimeout(() => go(() => iosListen(SR, next)), 250));
+        setTimeout(() => { if (!over && !alts) go(() => { S.dirty = false; take(next); }); }, 6000);
+      }
+    };
+    const hear = () => { if (over || alts || started) return; started = true; watch(15000, quiet); if (own && own.live()) own.status("listen"); };
+    r.onstart = r.onaudiostart = hear;
+    r.onsoundstart = r.onspeechstart = () => { if (over || alts) return; S.dirty = true; watch(15000, quiet); };
+    r.onspeechend = () => { if (!over && !alts && own && own.live()) own.status("check"); };
+    r.onresult = (e) => { if (alts) return; alts = Array.from(e.results[0]).map((a) => a.transcript); watch(1500, end); };
+    r.onerror = (e) => { err = e.error; watch(1500, end); };
+    r.onend = end;
+    iosKeep = r; take(o);
+    try { r.start(); } catch (e) { err = "start"; end(); }
+  };
+  const talk = () => {
+    if (!o.live()) return;
+    let went = false;
+    const go = () => { if (went) return; went = true; setTimeout(begin, 300); };
+    if (!synth) return go();
+    let heard = false;
+    const speak = () => {
+      const u = new SpeechSynthesisUtterance(o.phrase); u.lang = o.lang; if (o.voice) { u.voice = o.voice; u.lang = o.voice.lang; }
+      u.onstart = () => { heard = true; }; u.onend = u.onerror = go; iosKeep = u; synth.speak(u);
+    };
+    speak();
+    setTimeout(() => { if (!heard && !went && o.live() && !synth.speaking) speak(); }, 900);   // iPhone czasem gubi zdanie tuż po uciszeniu lektora
+    setTimeout(go, 6000);   // gdyby lektor się nie odezwał
+  };
+  const ready = () => {
+    if (!o.live()) return;
+    if (synth && (synth.speaking || synth.pending)) { synth.cancel(); setTimeout(talk, 250); } else talk();
+  };
+  if (iosOpen) iosOpen.join(o); else { o.status("start"); ready(); }
+}
+const IOS_DEAF = "iPhone przestał słuchać. To błąd w systemie iPhone'a, nie Twój. Zamknij całkowicie przeglądarkę (przesuń palcem od dołu ekranu w górę i wyrzuć jej okienko), a potem otwórz kurs jeszcze raz.";
+const IOS_BLOCKED = "Brak zgody na mikrofon. Zezwól na mikrofon, gdy iPhone o to zapyta. Sprawdź też: Ustawienia → Ogólne → Klawiatura → „Włącz dyktowanie”.";
+
 // Rozpoznawanie mowy. Bez wcześniejszego getUserMedia: na Macu w Chrome otwarcie i zamknięcie mikrofonu
 // tuż przed startem rozpoznawania potrafiło dawać „ciszę” (pulsowanie bez końca). Przeglądarka sama zapyta o zgodę.
 // Wspólne słuchanie po angielsku (gramatyka i słówka).
@@ -3702,11 +3784,20 @@ function listenEnglish(mic, setSt, onAlts, isDone) {
     setSt("Kliknij 🎤 i spróbuj ponownie", "");
     return;
   }
-  if (window.speechSynthesis) window.speechSynthesis.cancel();  // lektor nie może mówić do mikrofonu
+  if (window.speechSynthesis && !IOS) window.speechSynthesis.cancel();  // lektor nie może mówić do mikrofonu
   if (selfAudio) { try { selfAudio.pause(); } catch (e) {} selfAudio = null; }  // ani nasze nagranie
 
   const token = ++speechToken;
   mic.classList.add("listening");
+  if (IOS) {
+    iosSayNext = null;
+    const T = { listen: "🔴 Słucham – mów teraz!", check: "Sprawdzam, co usłyszałem…", wait: "Chwileczkę… kończę poprzednie słuchanie.", start: "Najpierw odezwie się lektor, potem mów Ty.", ask: "Włączam mikrofon. Jeśli iPhone zapyta o zgodę, zezwól." };
+    const close = (text, cls) => { mic.classList.remove("listening"); setSt(text, cls); };
+    return iosListen(SR, { lang: "en-US", phrase: "Now you. I'm listening.", voice: pickEnglishVoice(), alts: 5,
+      live: () => token === speechToken && !isDone() && document.body.contains(mic), status: (k) => setSt(T[k], "live"),
+      result: (alts) => { close("", ""); onAlts(alts); },
+      fail: (why) => close(why === "deaf" ? IOS_DEAF : /not-allowed/.test(why) ? IOS_BLOCKED : why && !/quiet|no-speech/.test(why) && why !== "network" ? "Mikrofon nie zadziałał (" + why + "). Kliknij 🎤 i spróbuj jeszcze raz." : why === "network" ? "Rozpoznawanie mowy potrzebuje internetu." : "Nie usłyszałem nic — kliknij 🎤 i powiedz wyraźnie, bliżej telefonu.", "err") });
+  }
   setSt("Chwileczkę… włączam mikrofon", "live");
   waitSpeechEnd().then(() => {
     if (token !== speechToken || isDone() || !document.body.contains(mic)) return;  // w międzyczasie przerwano
@@ -3975,8 +4066,20 @@ function speakText(text, btnId, rate) {
   const synth = window.speechSynthesis;
   if (!text) return;
   if (!synth || typeof SpeechSynthesisUtterance === "undefined") { ttsFailed(); return; }
+  if (IOS) {   // iPhone: lektor odwołuje słuchanie, żeby nie mówić do mikrofonu
+    stopSpeech();
+    document.querySelectorAll(".mic-btn.listening").forEach((m) => {
+      m.classList.remove("listening");
+      ["speakStatus", "vocabStatus"].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = "Kliknij 🎤 i spróbuj ponownie"; el.className = "speak-status"; } });
+    });
+  }
+  if (IOS && iosBusy) {   // …i czeka, aż słuchanie samo się skończy
+    const w = iosSayNext = {};
+    iosBusy.then(() => setTimeout(() => { if (iosSayNext === w) speakText(text, btnId, rate); }, 250)); return;
+  }
+  if (IOS && iosOpen) iosOpen.dirty = true;   // mikrofon usłyszy lektora: tego wyniku nie oceniamy
   try {
-    synth.cancel();
+    if (!IOS || synth.speaking || synth.pending) synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const voice = pickEnglishVoice();
     if (voice) { u.voice = voice; u.lang = voice.lang; }   // wymuś angielski głos
@@ -4024,7 +4127,8 @@ function runSoundTest(useVoice) {
   u.onend = () => log("■ Koniec po " + (Date.now() - t0) + " ms" + (started ? "" : " (bez startu!)"));
   u.onerror = (e) => log("✗ Błąd: " + (e && e.error));
   ttsCurrent = u;
-  try { synth.cancel(); synth.speak(u); log("Wysłano zdanie do odtworzenia…"); }
+  if (IOS && iosBusy) { log("Mikrofon jeszcze słucha. Odczekaj chwilę i kliknij ponownie."); return; }
+  try { if (!IOS || synth.speaking || synth.pending) synth.cancel(); synth.speak(u); log("Wysłano zdanie do odtworzenia…"); }
   catch (e) { log("✗ Wyjątek: " + e.message); }
   setTimeout(() => {
     if (!started) log("Po 3 s odtwarzanie się nie zaczęło. Stan: mówi=" + synth.speaking + ", w kolejce=" + synth.pending + ", pauza=" + synth.paused);
