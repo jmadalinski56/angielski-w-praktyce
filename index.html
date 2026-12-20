@@ -3793,7 +3793,7 @@ function listenEnglish(mic, setSt, onAlts, isDone) {
     iosSayNext = null;
     const T = { listen: "🔴 Słucham – mów teraz!", check: "Sprawdzam, co usłyszałem…", wait: "Chwileczkę… kończę poprzednie słuchanie.", start: "Najpierw odezwie się lektor, potem mów Ty.", ask: "Włączam mikrofon. Jeśli iPhone zapyta o zgodę, zezwól." };
     const close = (text, cls) => { mic.classList.remove("listening"); setSt(text, cls); };
-    return iosListen(SR, { lang: "en-US", phrase: "Now you. I'm listening.", voice: pickEnglishVoice(), alts: 5,
+    return iosListen(SR, { lang: "en-US", phrase: "I'm listening.", voice: pickEnglishVoice(), alts: 5,
       live: () => token === speechToken && !isDone() && document.body.contains(mic), status: (k) => setSt(T[k], "live"),
       result: (alts) => { close("", ""); onAlts(alts); },
       fail: (why) => close(why === "deaf" ? IOS_DEAF : /not-allowed/.test(why) ? IOS_BLOCKED : why && !/quiet|no-speech/.test(why) && why !== "network" ? "Mikrofon nie zadziałał (" + why + "). Kliknij 🎤 i spróbuj jeszcze raz." : why === "network" ? "Rozpoznawanie mowy potrzebuje internetu." : "Nie usłyszałem nic — kliknij 🎤 i powiedz wyraźnie, bliżej telefonu.", "err") });
