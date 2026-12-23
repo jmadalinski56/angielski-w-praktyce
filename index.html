@@ -255,6 +255,29 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
 .btn-ghost:hover { border-color: var(--accent); }
 
+/* --- Układanie zdań z klocków --- */
+.tile-line { min-height: 84px; border: 3px dashed var(--border); border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.tile-pool { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.wtile { font: inherit; font-size: 1.25rem; font-weight: 600; min-height: 56px; padding: 8px 16px; border: 2px solid var(--border); border-radius: 12px; background: var(--card-2); color: var(--text); cursor: pointer; }
+.wtile:hover { border-color: var(--accent); } .tile-pool .wtile:disabled { visibility: hidden; } .tile-hint { color: var(--muted); }
+.tile-check { width: 100%; min-height: 56px; font-size: 1.1rem; }
+/* --- Rozmowy --- */
+.talk-h { font-size: 1.5rem; margin: 6px 0 8px; } .talk-p { font-size: 1.05rem; } .talk-hint { min-height: 1.4em; }
+.talk-wide { width: 100%; min-height: 56px; font-size: 1.1rem; margin: 8px 0; }
+.talk-list { display: grid; gap: 12px; margin-top: 14px; }
+.talk-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 14px 18px; font: inherit; font-size: 1.15rem; font-weight: 700; text-align: left; background: var(--card); color: var(--text); border: 2px solid var(--border); border-radius: 14px; cursor: pointer; }
+.talk-item:hover { border-color: var(--accent); } .talk-item .cnt { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.bubble { background: var(--card); border: 2px solid var(--border); border-radius: 18px 18px 18px 4px; padding: 10px 14px; margin: 10px 12% 10px 0; font-size: 1.15rem; }
+.bubble.me { background: var(--card-2); border-radius: 18px 18px 4px 18px; margin: 10px 0 10px 12%; }
+.bubble.hl { outline: 4px solid var(--accent); } .bubble-pl, .bubble-tr { color: var(--muted); font-size: 1rem; } .bubble-tr summary { min-height: 44px; padding: 6px 0; cursor: pointer; }
+.talk-script summary { min-height: 48px; padding: 8px 0; font-weight: 700; cursor: pointer; }
+#talkAll.playing { position: sticky; top: 8px; z-index: 2; }
+.talk-turn { margin-top: 14px; } .talk-big { font-size: 3rem; font-weight: 800; color: var(--accent); margin: 8px 0; }
+#talkInput { flex: 1; border: 2px solid var(--border); background: var(--card-2); color: var(--text); border-radius: 12px; padding: 13px 15px; font-size: 1.05rem; outline: none; min-width: 0; }
+#talkInput:focus { border-color: var(--accent); } #talkInput::placeholder { color: var(--muted); opacity: 1; }
+.talk-skip { white-space: normal; min-height: 56px; width: 100%; font-size: 1.05rem; }
+.tile-check:disabled { background: var(--card-2); color: var(--muted); border: 2px dashed var(--border); opacity: 1; }
+
 /* --- Feedback + word-diff --- */
 .feedback { display: none; margin-top: 18px; }
 .feedback.show { display: block; animation: fade 0.2s ease; }
@@ -694,6 +717,7 @@ button:focus-visible, .struct-card:focus-visible, input:focus-visible, textarea:
       <button class="section-btn active" data-section="grammar" type="button">📚 Gramatyka</button>
       <button class="section-btn" data-section="vocab" type="button">🗂️ Słówka</button>
       <button class="section-btn" data-section="irregular" type="button">🔤 Czasowniki</button>
+      <button class="section-btn" data-section="talk" type="button">💬 Rozmowy</button>
       <button class="section-btn" data-section="stats" type="button">📈 Wyniki</button>
       <button class="section-btn" data-section="teacher" type="button" id="teacherTab" hidden>👩‍🏫 Klasa</button>
     </div>
@@ -718,6 +742,7 @@ button:focus-visible, .struct-card:focus-visible, input:focus-visible, textarea:
         <span class="len-label">Tryb odpowiedzi:</span>
         <button class="len-opt mode-opt" data-mode="type">⌨️ Pisanie</button>
         <button class="len-opt mode-opt" data-mode="choice">🔘 Wybór</button>
+        <button class="len-opt mode-opt" data-mode="tiles">🧩 Układanie</button>
         <button class="len-opt mode-opt" data-mode="speak">🎤 Wymowa</button>
       </div>
 
@@ -762,6 +787,9 @@ button:focus-visible, .struct-card:focus-visible, input:focus-visible, textarea:
         <div class="ai-note" id="aiNote" hidden></div>
       </div>
     </section>
+
+    <!-- WIDOK: ROZMOWY -->
+    <section id="view-talk" class="view"><div id="talkRoot"></div></section>
 
     <!-- WIDOK: PODSUMOWANIE -->
     <section id="view-done" class="view">
@@ -3066,8 +3094,9 @@ if (![0, 10, 20, 40].includes(sessionLength)) sessionLength = 20;
 let currentLevel = LEVELS[0].id;
 let session = null;                  // aktywna sesja treningowa
 let checked = false;
-let answerMode = lsGet("eng_mode", "type");  // type | choice | speak
-if (!["type", "choice", "speak"].includes(answerMode)) answerMode = "type";
+let answerMode = lsGet("eng_mode", "type");  // type | choice | tiles | speak
+if (!["type", "choice", "tiles", "speak"].includes(answerMode)) answerMode = "type";
+let talkPlay = 0;   // rozmowy: każda zmiana ekranu przerywa odsłuch całej rozmowy
 
 function saveProgress() {
   lsSet(STORAGE_KEY, JSON.stringify(progress));
@@ -3406,6 +3435,9 @@ function renderAnswerArea() {
   if (answerMode === "choice") {
     label.textContent = "Wybierz poprawne tłumaczenie:";
     renderChoiceMode(area);
+  } else if (answerMode === "tiles") {
+    label.textContent = "Ułóż zdanie po angielsku:";
+    renderTilesMode(area);
   } else if (answerMode === "speak") {
     label.textContent = "Powiedz to zdanie po angielsku:";
     renderSpeakMode(area);
@@ -4070,7 +4102,7 @@ function speakText(text, btnId, rate) {
     stopSpeech();
     document.querySelectorAll(".mic-btn.listening").forEach((m) => {
       m.classList.remove("listening");
-      ["speakStatus", "vocabStatus"].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = "Kliknij 🎤 i spróbuj ponownie"; el.className = "speak-status"; } });
+      ["speakStatus", "vocabStatus", "talkStatus"].forEach((id) => { const el = document.getElementById(id); if (el) { el.textContent = "Kliknij 🎤 i spróbuj ponownie"; el.className = "speak-status"; } });
     });
   }
   if (IOS && iosBusy) {   // …i czeka, aż słuchanie samo się skończy
@@ -4539,7 +4571,7 @@ function renderHome() {
 
 // --- Nawigacja między widokami ---
 function switchView(name) {
-  stopSpeech();   // wyjście z ekranu wyłącza mikrofon
+  stopSpeech(); talkPlay++;   // wyjście z ekranu wyłącza mikrofon
   const vp = document.getElementById("voicePanel");
   if (vp && !vp.hidden) toggleVoicePanel();
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
@@ -6653,7 +6685,8 @@ function renderStats() {
     tile(t.answered, "odpowiedzi") +
     tile(acc, "skuteczność") +
     tile(streak, streak === 1 ? "dzień z rzędu" : "dni z rzędu") +
-    tile(dueTodayCount(), "do powtórki dziś");
+    tile(dueTodayCount(), "do powtórki dziś") +
+    tile(Object.keys(tprog).length + " z " + TALKS.length, "rozmów");
 
   // prognoza powtórek na 7 dni
   const today = startOfDay(Date.now());
@@ -7409,6 +7442,188 @@ function renderIrrTable() {
     `<p class="irr-count">${list.length ? `${list.length} ${plural(list.length, "czasownik", "czasowniki", "czasowników")}` : "Nic nie znaleziono."}</p>`;
 }
 
+/* ======================================================================
+   UKŁADANIE: zdanie z rozsypanych słów (tryb odpowiedzi „🧩 Układanie”)
+   ====================================================================== */
+// Pierwszy klocek małą literą, żeby nie zdradzał początku zdania. Wielką zostają słowa,
+// które w kursie są pisane wielką literą także w środku zdania i nigdy małą (I, I'm, London, Monday…).
+let TILE_CAPS = null;
+const tileWord = (w) => w.replace(/[’‘`]/g, "'").replace(/[^\p{L}\p{N}'-]/gu, "").replace(/^'+|'+$/g, "");
+function tileCaps() {
+  if (TILE_CAPS) return TILE_CAPS;
+  const caps = new Set(), low = new Set();
+  const add = (x) => String(x || "").split(/\s+/).forEach((w, i, a) => { const c = tileWord(w); if (!c) return;
+    if (!/^\p{Lu}/u.test(c)) low.add(c); else if (i && !/[.?!:…]$/.test(a[i - 1]) && !/^["“(]/.test(w)) caps.add(c); });
+  LEVELS.forEach((l) => l.structures.forEach((st) => buildDrills(st).forEach((d) => [d.en].concat(d.alts || []).forEach(add))));
+  caps.forEach((c) => { if (low.has(c.toLowerCase())) caps.delete(c); });
+  return (TILE_CAPS = caps);
+}
+function tilesOf(drill) {
+  const t = String(drill.en).split(/\s+/).map(tileWord).filter(Boolean);
+  if (t.length && !tileCaps().has(t[0])) t[0] = t[0].toLowerCase();
+  return t;
+}
+function renderTilesMode(area) {
+  const drill = currentDrill(), t = tilesOf(drill), order = shuffle(t.map((w, i) => i)), put = [];
+  if (t.length > 1 && order.every((x, i) => x === i)) order.push(order.shift());   // nigdy gotowe zdanie od razu
+  const draw = () => {
+    area.innerHTML = `<div class="tile-line" aria-label="Twoje zdanie">${put.length ? put.map((x, i) => `<button type="button" class="wtile" lang="en" translate="no" data-off="${i}">${escapeHtml(t[x])}</button>`).join("") : `<span class="tile-hint">Klikaj słowa po kolei. Kliknięcie słowa w tej ramce cofa je.</span>`}</div>
+      <div class="tile-pool">${order.map((x) => `<button type="button" class="wtile" lang="en" translate="no" data-on="${x}" ${put.includes(x) ? "disabled" : ""}>${escapeHtml(t[x])}</button>`).join("")}</div>
+      <button type="button" class="btn btn-primary tile-check" id="checkBtn" ${put.length === t.length ? "" : "disabled"}>Sprawdź</button>`;
+    area.querySelectorAll("[data-on]").forEach((b) => b.addEventListener("click", () => { if (checked) return; put.push(+b.dataset.on); draw();
+      if (put.length === t.length) { const c = document.getElementById("checkBtn"); c.focus({ preventScroll: true }); c.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }));
+    area.querySelectorAll("[data-off]").forEach((b) => b.addEventListener("click", () => { if (checked) return; put.splice(+b.dataset.off, 1); draw(); }));
+    document.getElementById("checkBtn").addEventListener("click", () => {
+      if (checked) return;
+      area.querySelectorAll(".wtile").forEach((b) => { b.disabled = true; });   // przed oceną: „Dalej →” dochodzi dopiero w evaluateAnswer
+      evaluateAnswer(put.map((x) => t[x]).join(" "));
+      document.getElementById("checkBtn").hidden = true;
+      area.querySelector(".tile-pool").hidden = true;   // puste miejsce po klockach
+    });
+  };
+  draw();
+}
+
+/* ======================================================================
+   ROZMOWY: lektor gra drugą osobę, Ty odpowiadasz (mikrofon albo klawiatura)
+   Treść: dokumenty/rozmowy.txt (me = kwestia ucznia, alt = inne poprawne wersje)
+   ====================================================================== */
+const TALKS = [{"id": "r_meet", "icon": "👋", "title": "Poznajemy się", "note": "Na kursie językowym siada obok Ciebie nowa osoba.", "lines": [{"en": "Hi! I'm Emma. What's your name?", "pl": "Cześć! Jestem Emma. Jak masz na imię?"}, {"me": 1, "en": "My name is Adam.", "pl": "Mam na imię Adam.", "alt": ["My name's Adam.", "Hi, my name's Adam.", "I'm Adam.", "Hi, I'm Adam.", "Hi, my name is Adam.", "Adam."]}, {"en": "Nice to meet you, Adam. Where are you from?", "pl": "Miło cię poznać, Adam. Skąd jesteś?"}, {"me": 1, "en": "I'm from Poland.", "pl": "Jestem z Polski.", "alt": ["I come from Poland.", "From Poland.", "I'm Polish."]}, {"en": "And where do you live now?", "pl": "A gdzie teraz mieszkasz?"}, {"me": 1, "en": "I live in London.", "pl": "Mieszkam w Londynie.", "alt": ["I live in London now.", "Now I live in London.", "In London."]}, {"en": "Why are you learning English?", "pl": "Dlaczego uczysz się angielskiego?"}, {"me": 1, "en": "Because I like travelling.", "pl": "Bo lubię podróżować.", "alt": ["Because I like to travel.", "I like travelling.", "I like to travel.", "Because I love travelling.", "Because I love to travel."]}, {"en": "Great! Shall we have a coffee?", "pl": "Super! Napijemy się kawy?"}, {"me": 1, "en": "Yes, I'd love to.", "pl": "Tak, bardzo chętnie.", "alt": ["I'd love to.", "Yes, with pleasure.", "Yes, sure.", "Sure.", "Yes, please."]}]}, {"id": "r_cafe", "icon": "☕", "title": "W kawiarni", "note": "Rano wchodzisz do kawiarni w Londynie.", "lines": [{"en": "Good morning! What can I get you?", "pl": "Dzień dobry! Co podać?"}, {"me": 1, "en": "A white coffee, please.", "pl": "Poproszę kawę z mlekiem.", "alt": ["White coffee, please.", "A coffee with milk, please.", "Can I have a coffee with milk, please?", "I'd like a coffee with milk, please.", "Can I have a white coffee, please?", "I'd like a white coffee, please."]}, {"en": "Anything else?", "pl": "Coś jeszcze?"}, {"me": 1, "en": "Yes, a croissant, please.", "pl": "Tak, poproszę rogalik.", "alt": ["A croissant, please.", "And a croissant, please.", "Yes, and a croissant, please."]}, {"en": "Is that to eat in or to take away?", "pl": "Na miejscu czy na wynos?"}, {"me": 1, "en": "To eat in, please.", "pl": "Na miejscu, proszę.", "alt": ["Eat in, please.", "Here, please.", "For here, please.", "To have here, please."]}, {"en": "That's three pounds fifty.", "pl": "To będzie trzy funty pięćdziesiąt."}, {"me": 1, "en": "Can I pay by card?", "pl": "Czy mogę zapłacić kartą?", "alt": ["Can I pay with a card?", "Can I pay with card?", "Can I pay by credit card?", "Do you take cards?", "By card?"]}, {"en": "Of course. Enjoy!", "pl": "Oczywiście. Smacznego!"}, {"me": 1, "en": "Thank you very much!", "pl": "Dziękuję bardzo!", "alt": ["Thank you.", "Thanks a lot.", "Thanks.", "Thank you so much.", "Many thanks."]}]}, {"id": "r_restaurant", "icon": "🍽️", "title": "W restauracji", "note": "Masz ochotę na dobry obiad. Podchodzi kelner.", "lines": [{"en": "Good evening. Do you have a reservation?", "pl": "Dobry wieczór. Czy mają państwo rezerwację?"}, {"me": 1, "en": "No, we don't.", "pl": "Nie, nie mamy.", "alt": ["No, we don't have a reservation.", "No, we haven't got a reservation.", "No."]}, {"en": "No problem. Here's the menu. What would you like to drink?", "pl": "Nie ma problemu. Oto karta. Czego się państwo napiją?"}, {"me": 1, "en": "Water for me, please.", "pl": "Dla mnie woda, proszę.", "alt": ["Water, please.", "For me, water, please.", "I'd like some water, please.", "Some water, please.", "A glass of water, please.", "I'll have water, please."]}, {"en": "And what would you like to eat?", "pl": "A co chcą państwo zjeść?"}, {"me": 1, "en": "I'll have the fish and chips.", "pl": "Poproszę rybę z frytkami. (I'll have …)", "alt": ["I'll have fish and chips.", "I'd like the fish and chips.", "I'd like fish and chips.", "The fish and chips, please.", "Fish and chips, please.", "Can I have the fish and chips, please?"]}, {"en": "How is your meal?", "pl": "Jak smakuje?"}, {"me": 1, "en": "It's delicious, thank you.", "pl": "Pyszne, dziękuję.", "alt": ["It's delicious.", "Delicious, thank you.", "It's very good, thank you.", "It's very good.", "Very good, thank you.", "It's great, thanks."]}, {"en": "Would you like a dessert?", "pl": "Czy życzą sobie państwo deser?"}, {"me": 1, "en": "No, thank you. Can we have the bill, please?", "pl": "Nie, dziękuję. Czy możemy prosić o rachunek?", "alt": ["No, thanks. Can we have the bill, please?", "Could we have the bill, please?", "Can we have the bill, please?", "No, thank you. The bill, please.", "No, thanks. The bill, please.", "The bill, please.", "Can we have the check, please?"]}]}, {"id": "r_hotel", "icon": "🏨", "title": "W hotelu", "note": "Późny wieczór. Podchodzisz do recepcji.", "lines": [{"en": "Good evening. How can I help you?", "pl": "Dobry wieczór. W czym mogę pomóc?"}, {"me": 1, "en": "Do you have a room for tonight?", "pl": "Czy mają państwo pokój na dzisiejszą noc?", "alt": ["Have you got a room for tonight?", "Do you have any rooms for tonight?", "Do you have a free room?", "Do you have a room available?", "Is there a room for tonight?"]}, {"en": "Yes. A single or a double room?", "pl": "Tak. Jednoosobowy czy dwuosobowy?"}, {"me": 1, "en": "A double room, please.", "pl": "Dwuosobowy, poproszę.", "alt": ["A double, please.", "Double, please.", "Double room, please.", "I'd like a double room, please."]}, {"en": "How many nights?", "pl": "Na ile nocy?"}, {"me": 1, "en": "Two nights, please.", "pl": "Na dwie noce.", "alt": ["For two nights, please."]}, {"en": "It's ninety pounds a night.", "pl": "Kosztuje dziewięćdziesiąt funtów za noc."}, {"me": 1, "en": "Is breakfast included?", "pl": "Czy śniadanie jest wliczone?", "alt": ["Does that include breakfast?", "Is breakfast included in the price?", "Is that with breakfast?", "With breakfast?"]}, {"en": "Yes, it is. Here's your key.", "pl": "Tak. Oto pana klucz."}, {"me": 1, "en": "Thank you. Good night!", "pl": "Dziękuję. Dobranoc!", "alt": ["Thanks. Good night!", "Thank you very much. Good night!", "Good night!"]}]}, {"id": "r_doctor", "icon": "🩺", "title": "U lekarza", "note": "Źle się czujesz. Lekarka zaprasza Cię do gabinetu.", "lines": [{"en": "Good morning. What seems to be the problem?", "pl": "Dzień dobry. Co panu dolega?"}, {"me": 1, "en": "I have a sore throat.", "pl": "Boli mnie gardło.", "alt": ["I've got a sore throat.", "My throat hurts.", "My throat is sore.", "I have a very sore throat."]}, {"en": "Do you have a temperature too?", "pl": "Czy ma pan też gorączkę?"}, {"me": 1, "en": "Yes, I do.", "pl": "Tak, mam.", "alt": ["Yes.", "Yes, I have a temperature.", "Yes, I've got a temperature.", "Yes, I have a fever.", "Yes, a little.", "Yes, a bit."]}, {"en": "How long have you been ill?", "pl": "Od jak dawna jest pan chory?"}, {"me": 1, "en": "For three days.", "pl": "Od trzech dni.", "alt": ["Three days.", "I've been ill for three days.", "I've been sick for three days.", "For three days now."]}, {"en": "Are you taking any medicine?", "pl": "Czy bierze pan jakieś leki?"}, {"me": 1, "en": "No, I'm not.", "pl": "Nie, nie biorę.", "alt": ["No.", "No, nothing.", "No, I'm not taking anything.", "No, I'm not taking any medicine."]}, {"en": "I'll give you some tablets. Take one three times a day.", "pl": "Dam panu tabletki. Proszę brać jedną trzy razy dziennie."}, {"me": 1, "en": "Thank you, doctor. Goodbye!", "pl": "Dziękuję, pani doktor. Do widzenia!", "alt": ["Thank you, doctor.", "Thanks, doctor. Goodbye!", "Thank you very much, doctor.", "Thank you. Goodbye!", "Thank you, doctor. Bye!", "Thanks, goodbye."]}]}, {"id": "r_shop", "icon": "👕", "title": "W sklepie z ubraniami", "note": "Szukasz nowej koszuli. Podchodzi sprzedawczyni.", "lines": [{"en": "Hello, can I help you?", "pl": "Dzień dobry, czy mogę pomóc?"}, {"me": 1, "en": "Yes, I'm looking for a shirt.", "pl": "Tak, szukam koszuli.", "alt": ["I'm looking for a shirt.", "Yes, please. I'm looking for a shirt.", "Yes, I need a shirt.", "I need a shirt."]}, {"en": "What size are you?", "pl": "Jaki ma pan rozmiar?"}, {"me": 1, "en": "Medium, I think.", "pl": "Chyba średni.", "alt": ["Medium.", "I think medium.", "I'm a medium.", "I'm medium.", "A medium, please."]}, {"en": "How about this blue one?", "pl": "Może ta niebieska?"}, {"me": 1, "en": "Can I try it on?", "pl": "Czy mogę ją przymierzyć?", "alt": ["Could I try it on?", "May I try it on?", "Can I try it?"]}, {"en": "Sure, the fitting room is over there. … How does it fit?", "pl": "Jasne, przymierzalnia jest tam. … Jak leży?"}, {"me": 1, "en": "It fits very well.", "pl": "Leży bardzo dobrze.", "alt": ["It fits well.", "It fits me very well.", "It fits perfectly.", "Very well.", "It's perfect."]}, {"en": "It's thirty pounds.", "pl": "Kosztuje trzydzieści funtów."}, {"me": 1, "en": "OK, I'll take it.", "pl": "Dobrze, biorę ją.", "alt": ["I'll take it.", "Great, I'll take it.", "Yes, I'll take it."]}]}, {"id": "r_way", "icon": "🗺️", "title": "Pytamy o drogę", "note": "Jesteś w obcym mieście i szukasz muzeum.", "lines": [{"en": "Hello! Do you need any help?", "pl": "Dzień dobry! Potrzebuje pan pomocy?"}, {"me": 1, "en": "Yes. Excuse me, where is the museum?", "pl": "Tak. Przepraszam, gdzie jest muzeum?", "alt": ["Excuse me, where is the museum?", "Where is the museum?", "Yes, where is the museum?", "Yes, please. Where is the museum?", "Excuse me, how do I get to the museum?", "How can I get to the museum?"]}, {"en": "It's near here. Go straight on and turn right.", "pl": "To niedaleko. Proszę iść prosto i skręcić w prawo."}, {"me": 1, "en": "Can I walk there?", "pl": "Czy mogę tam dojść pieszo?", "alt": ["Can I go on foot?", "Can I get there on foot?", "Can I walk?", "Is it within walking distance?"]}, {"en": "Yes, it's a five-minute walk.", "pl": "Tak, to pięć minut pieszo."}, {"me": 1, "en": "Is there a cash machine near here?", "pl": "Czy jest tu gdzieś bankomat?", "alt": ["Is there a cash machine nearby?", "Is there an ATM near here?", "Is there an ATM nearby?", "Where is the nearest cash machine?", "Where is the nearest ATM?"]}, {"en": "Yes, next to the museum.", "pl": "Tak, obok muzeum."}, {"me": 1, "en": "Thank you very much for your help.", "pl": "Dziękuję bardzo za pomoc.", "alt": ["Thank you for your help.", "Thanks for your help.", "Thanks a lot for your help.", "Thanks for the help.", "Thank you very much."]}, {"en": "You're welcome. Have a nice day!", "pl": "Nie ma za co. Miłego dnia!"}, {"me": 1, "en": "You too. Goodbye!", "pl": "Nawzajem. Do widzenia!", "alt": ["You too!", "Same to you!", "You too. Bye!", "Thanks, you too!"]}]}, {"id": "r_station", "icon": "🚆", "title": "Na dworcu", "note": "Chcesz pojechać pociągiem do Oksfordu.", "lines": [{"en": "Good morning. Where would you like to go?", "pl": "Dzień dobry. Dokąd chce pan jechać?"}, {"me": 1, "en": "To Oxford, please.", "pl": "Do Oksfordu, poproszę.", "alt": ["A ticket to Oxford, please.", "One ticket to Oxford, please.", "I'd like a ticket to Oxford, please.", "I want to go to Oxford.", "Oxford, please."]}, {"en": "Single or return?", "pl": "W jedną stronę czy powrotny?"}, {"me": 1, "en": "A return, please.", "pl": "Powrotny, poproszę.", "alt": ["Return, please.", "A return ticket, please.", "Return ticket, please."]}, {"en": "There's a train at ten fifteen. That's twenty-five pounds.", "pl": "Jest pociąg o dziesiątej piętnaście. To będzie dwadzieścia pięć funtów."}, {"me": 1, "en": "Which platform does it leave from?", "pl": "Z którego peronu odjeżdża?", "alt": ["What platform does it leave from?", "Which platform does the train leave from?", "Which platform is it?", "What platform is it?", "Which platform?"]}, {"en": "Platform three.", "pl": "Z peronu trzeciego."}, {"me": 1, "en": "How long does the journey take?", "pl": "Ile trwa podróż?", "alt": ["How long is the journey?", "How long does it take?"]}, {"en": "About an hour.", "pl": "Około godziny."}, {"me": 1, "en": "Great, thank you.", "pl": "Świetnie, dziękuję.", "alt": ["Great, thanks.", "Perfect, thank you.", "OK, thank you.", "Thank you.", "Thanks."]}]}, {"id": "r_pharmacy", "icon": "💊", "title": "W aptece", "note": "Od rana boli Cię głowa. Wchodzisz do apteki.", "lines": [{"en": "Good afternoon. How can I help?", "pl": "Dzień dobry. W czym mogę pomóc?"}, {"me": 1, "en": "I need something for a headache.", "pl": "Potrzebuję czegoś na ból głowy.", "alt": ["Do you have something for a headache?", "Do you have anything for a headache?", "Have you got anything for a headache?", "Something for a headache, please.", "I have a headache.", "I've got a headache."]}, {"en": "Are you allergic to any medicine?", "pl": "Czy jest pan uczulony na jakieś leki?"}, {"me": 1, "en": "No, I'm not.", "pl": "Nie, nie jestem.", "alt": ["No.", "No, I'm not allergic.", "No, I'm not allergic to anything."]}, {"en": "Take these painkillers. One tablet every eight hours.", "pl": "Proszę brać te tabletki przeciwbólowe. Jedna co osiem godzin."}, {"me": 1, "en": "Should I take them before or after meals?", "pl": "Brać przed jedzeniem czy po jedzeniu?", "alt": ["Do I take them before or after meals?", "Should I take them before or after food?", "Before or after meals?", "Before or after food?", "Before or after eating?"]}, {"en": "After meals is best.", "pl": "Najlepiej po jedzeniu."}, {"me": 1, "en": "How much is it?", "pl": "Ile płacę?", "alt": ["How much is that?", "How much does it cost?", "How much?", "What do I owe you?"]}, {"en": "Four pounds, please. Get well soon!", "pl": "Cztery funty, proszę. Szybkiego powrotu do zdrowia!"}, {"me": 1, "en": "Thank you. Goodbye!", "pl": "Dziękuję. Do widzenia!", "alt": ["Thank you very much. Goodbye!", "Thanks. Bye!", "Thanks, goodbye.", "Thank you.", "Goodbye!"]}]}, {"id": "r_weekend", "icon": "🌞", "title": "Plany na weekend", "note": "Koleżanka z pracy pyta o Twoje plany.", "lines": [{"en": "What are you doing this weekend?", "pl": "Co robisz w ten weekend?"}, {"me": 1, "en": "I'm visiting my grandchildren.", "pl": "Odwiedzam wnuki.", "alt": ["I'm going to visit my grandchildren.", "I'll visit my grandchildren.", "I'm going to see my grandchildren.", "I'm seeing my grandchildren.", "I'm visiting my grandkids.", "I'm going to visit my grandkids."]}, {"en": "How lovely! Where do they live?", "pl": "Jak miło! Gdzie mieszkają?"}, {"me": 1, "en": "They live in Manchester.", "pl": "Mieszkają w Manchesterze.", "alt": ["In Manchester.", "My grandchildren live in Manchester."]}, {"en": "Are you going by car or by train?", "pl": "Jedziesz samochodem czy pociągiem?"}, {"me": 1, "en": "I'm going by train.", "pl": "Jadę pociągiem.", "alt": ["By train.", "I'm taking the train.", "I'll go by train.", "I'm going to go by train."]}, {"en": "And what are you going to do together?", "pl": "A co będziecie razem robić?"}, {"me": 1, "en": "We're going to go to the park.", "pl": "Pójdziemy do parku. (We're going to …)", "alt": ["We're going to the park.", "We'll go to the park."]}, {"en": "Sounds great! Have a lovely time.", "pl": "Brzmi świetnie! Miłej zabawy."}, {"me": 1, "en": "Thanks. See you on Monday!", "pl": "Dzięki. Do zobaczenia w poniedziałek!", "alt": ["Thank you. See you on Monday!", "See you on Monday!", "Thanks, see you Monday!", "See you Monday!"]}]}];
+const TALK_KEY = "eng_talk_v1";
+let tprog = lsJSON(TALK_KEY, {}) || {};
+if (typeof tprog !== "object" || Array.isArray(tprog)) tprog = {};
+Object.keys(tprog).forEach((k) => { const b = tprog[k]; if (!b || typeof b !== "object" || !Number.isFinite(Number(b.best))) delete tprog[k]; else tprog[k] = { best: Number(b.best), last: Number(b.last) || 0 }; });
+let talkSession = null;
+// „please” nie wpływa na ocenę: każda wersja jest przyjmowana z nim i bez niego
+const noPlease = (s) => String(s).replace(/,?\s*\bplease\b,?/gi, " ").replace(/\s+([.?!,])/g, "$1").replace(/\s+/g, " ").trim();
+TALKS.forEach((t) => t.lines.forEach((l) => { if (!l.me) return; const all = [l.en].concat(l.alt || []);
+  l.alts = all.slice(1).concat(all.map(noPlease)).filter((x) => x && canonFull(x)); }));
+// mikrofon często zapisuje liczby cyframi („3 days”) i „goodnight” razem – zamieniamy na słowa
+const NUMW = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
+const talkNorm = (s) => noPlease(s).replace(/\b(\d{1,2})\b/g, (m, d) => NUMW[+d] || m).replace(/\bgoodnight\b/gi, "good night");
+const talkOk = (l, raw) => !!String(raw || "").trim() && (isAccepted(l, raw) || isAccepted(l, noPlease(raw)) || isAccepted(l, talkNorm(raw)));
+function talkDiff(l, raw) {   // różnice względem najbliższej poprawnej wersji
+  const u = tokenize(noPlease(raw)); let best = null;
+  [l.en].concat(l.alt || []).forEach((v) => { const ops = diffTokens(tokenize(noPlease(v)), u), n = ops.filter((o) => o.t !== "ok").length; if (!best || n < best.n) best = { ops, n }; });
+  return renderUserLine(best.ops);
+}
+function talkTop(html) { const r = document.getElementById("talkRoot"); r.innerHTML = html; return r; }
+function renderTalkHome() {
+  talkPlay++; talkSession = null;
+  const r = talkTop(`<h2 class="talk-h">💬 Rozmowy z życia</h2><p class="talk-p">Lektor mówi po angielsku, a Ty odpowiadasz ${window.SpeechRecognition || window.webkitSpeechRecognition ? "do mikrofonu albo " : ""}na klawiaturze. Kurs podpowiada po polsku, co masz powiedzieć.</p>
+    <div class="talk-list">${TALKS.map((t) => { const b = tprog[t.id]; return `<button type="button" class="talk-item" data-t="${t.id}"><span>${t.icon} ${escapeHtml(t.title)}</span><span class="cnt">${b ? b.best + "%" : ""}</span></button>`; }).join("")}</div>`);
+  r.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => talkIntro(b.dataset.t)));
+}
+function talkIntro(id) {
+  stopSpeech(); talkPlay++; talkSession = null;
+  const t = TALKS.find((x) => x.id === id); if (!t) return renderTalkHome();
+  const r = talkTop(`<button class="link-back" id="talkBack" type="button">← Lista rozmów</button><h2 class="talk-h">${t.icon} ${escapeHtml(t.title)}</h2><p class="talk-p">${escapeHtml(t.note)}</p>
+    <button type="button" class="btn btn-primary talk-wide" id="talkGo">💬 Zacznij rozmowę</button><button type="button" class="btn btn-ghost talk-wide" id="talkAll">🎧 Najpierw posłuchaj całości</button>
+    <details class="talk-script" id="talkScript"><summary>📄 Pokaż całą rozmowę</summary>${t.lines.map((l, i) => `<div class="bubble ${l.me ? "me" : ""}" id="tl${i}"><b lang="en" translate="no">${escapeHtml(l.en)}</b> <button type="button" class="say-btn" data-r="${i}" aria-label="Posłuchaj">🔊</button><div class="bubble-pl">${escapeHtml(l.pl)}</div></div>`).join("")}</details>`);
+  const btn = document.getElementById("talkAll"), mark = (k) => t.lines.forEach((_, j) => document.getElementById("tl" + j).classList.toggle("hl", j === k));
+  // odsłuch całości: kwestia po kwestii, z krótką przerwą; każde inne kliknięcie go przerywa
+  const idle = () => { mark(-1); btn.classList.remove("playing"); btn.textContent = "🎧 Najpierw posłuchaj całości"; btn.onclick = playAll; };
+  const playAll = () => {
+    const me = ++talkPlay, live = () => talkPlay === me && btn.isConnected; let i = 0;
+    document.getElementById("talkScript").open = true; btn.classList.add("playing"); btn.textContent = "⏹ Zatrzymaj słuchanie";
+    btn.onclick = () => { talkPlay++; if (window.speechSynthesis && (!IOS || speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); idle(); };
+    const step = () => {
+      if (!live()) return; if (i >= t.lines.length) return idle();
+      mark(i); document.getElementById("tl" + i).scrollIntoView({ behavior: "smooth", block: "nearest" }); speakText(t.lines[i].en, null, 0.85);
+      const t0 = Date.now(); let begun = false;
+      const poll = () => { if (!live()) return; const s = window.speechSynthesis, busy = !!(s && (s.speaking || s.pending)) || !!iosSayNext, ms = Date.now() - t0; if (busy) begun = true;
+        if ((begun && !busy) || ms > 20000 || (!begun && ms > 5000)) { i++; setTimeout(step, 900); } else setTimeout(poll, 250); };
+      setTimeout(poll, 300);
+    };
+    step();
+  };
+  idle();
+  document.getElementById("talkBack").addEventListener("click", renderTalkHome);
+  document.getElementById("talkGo").addEventListener("click", () => { talkPlay++; talkSession = { t, i: 0, n: 0, c: 0, miss: [] }; lastActivityAt = Date.now(); talkDraw(); });
+  r.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => { if (btn.classList.contains("playing")) { talkPlay++; idle(); } speakText(t.lines[b.dataset.r].en, null, 0.85); }));
+  window.scrollTo(0, 0);
+}
+function talkDraw() {
+  const T = talkSession, t = T.t; stopSpeech(); T.done = false;
+  let spoken = "";
+  while (T.i < t.lines.length && !t.lines[T.i].me) { spoken = t.lines[T.i].en; T.i++; }
+  const cur = t.lines[T.i], past = t.lines.slice(0, T.i), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const r = talkTop(`<button class="link-back" id="talkBack" type="button">← Wróć</button><h2 class="talk-h">${t.icon} ${escapeHtml(t.title)}</h2>
+    ${past.map((l, i) => `<div class="bubble ${l.me ? "me" : ""}"><b lang="en" translate="no">${escapeHtml(l.en)}</b> <button type="button" class="say-btn" data-r="${i}" aria-label="Posłuchaj">🔊</button><details class="bubble-tr"><summary>po polsku</summary>${escapeHtml(l.pl)}</details></div>`).join("")}
+    ${cur ? `<div class="card talk-turn" id="talkTurn"><div class="prompt-label">Teraz Ty. Powiedz po angielsku:</div><div class="prompt-pl">${escapeHtml(cur.pl)}</div>
+      <div id="talkArea">${SR ? `<div class="speak-box"><button class="mic-btn" id="talkMic" type="button" aria-label="Powiedz">🎤</button><div class="speak-status" id="talkStatus">Kliknij mikrofon i odpowiedz po angielsku</div></div><p class="talk-p">Albo napisz:</p>` : ""}
+        <div class="answer-row"><input id="talkInput" type="text" lang="en" placeholder="Twoja odpowiedź po angielsku..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Twoja odpowiedź po angielsku"><button class="btn btn-primary" id="talkCheck" type="button">Sprawdź</button></div>
+        <p class="talk-hint" id="talkHint" role="status"></p><button type="button" class="btn btn-ghost talk-skip" id="talkSkip">Nie wiem — pokaż odpowiedź</button></div>
+      <div class="feedback" id="talkFb" role="status"></div></div>` : `<button type="button" class="btn btn-primary talk-wide" id="talkFin">Zobacz wynik →</button>`}`);
+  document.getElementById("talkBack").addEventListener("click", () => talkIntro(t.id));
+  r.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => speakText(t.lines[b.dataset.r].en, null, 0.85)));
+  if (spoken) speakText(spoken, null, 0.9);
+  if (!cur) { const f = document.getElementById("talkFin"); f.addEventListener("click", talkFinish); f.focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+  const res = (ok, raw) => {
+    if (T.done) return;
+    if (!ok && raw !== null && !T.again) { T.again = true; document.getElementById("talkHint").innerHTML = `Jeszcze nie. Ty: ${talkDiff(cur, raw)}<br>Spróbuj jeszcze raz.`; return; }
+    T.done = true; stopSpeech();
+    const first = !T.again; T.again = false; T.n++; if (ok) T.c++; else T.miss.push(cur);
+    if (raw !== null) markActivity();
+    document.getElementById("talkArea").hidden = true;
+    const fb = document.getElementById("talkFb"), own = ok && canonFull(noPlease(raw)) !== canonFull(noPlease(cur.en));
+    fb.className = "feedback show " + (ok ? "correct" : "wrong");
+    fb.innerHTML = `<div class="fb-head">${ok ? (first ? "✓ Świetnie!" : "✓ Dobrze, za drugim razem!") : "✗ Powiedz tak:"}</div><div class="fb-answer" lang="en" translate="no">${escapeHtml(cur.en)}</div>` +
+      (own ? `<p class="talk-p">Twoja wersja też jest dobra: ${escapeHtml(cap(raw))}</p>` : !ok && raw !== null ? `<p class="talk-p">Ty: ${talkDiff(cur, raw)}</p>` : raw === null ? `<p class="talk-p">Pominięte, bez punktów.</p>` : "") +
+      `<div class="fb-listen"><button type="button" class="listen-btn" id="talkSay">🔊 Odsłuchaj jeszcze raz</button></div><button type="button" class="btn btn-primary talk-wide" id="talkNext">Dalej →</button>`;
+    document.getElementById("talkSay").addEventListener("click", () => speakText(cur.en, null, 0.8));
+    const nx = document.getElementById("talkNext"); nx.addEventListener("click", () => { T.i++; talkDraw(); });
+    speakText(cur.en, null, 0.9); nx.focus({ preventScroll: true }); nx.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  const inp = document.getElementById("talkInput");
+  const submit = () => { const v = inp.value.trim(); if (!v) { document.getElementById("talkHint").textContent = "Najpierw wpisz albo powiedz odpowiedź."; inp.focus(); return; } res(talkOk(cur, v), v); };
+  document.getElementById("talkCheck").addEventListener("click", submit);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+  document.getElementById("talkSkip").addEventListener("click", () => { T.again = true; res(false, null); });
+  if (SR) {
+    const mic = document.getElementById("talkMic"), st = (text, cls) => { const el = document.getElementById("talkStatus"); if (el) { el.textContent = text; el.className = "speak-status" + (cls ? " " + cls : ""); } };
+    mic.addEventListener("click", () => listenEnglish(mic, st, (alts) => {
+      const a = alts.find((x) => talkOk(cur, x));
+      if (a) res(true, a); else st("Program usłyszał: „" + (alts[0] || "—") + "”. To nie pasuje. Posłuchaj lektora i spróbuj jeszcze raz.", "err");
+    }, () => T.done || talkSession !== T || !document.body.contains(mic)));
+  }
+  document.getElementById("talkTurn").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function talkFinish() {
+  stopSpeech(); const T = talkSession; if (!T) return renderTalkHome();
+  const pct = T.n ? Math.round(T.c / T.n * 100) : 0, old = tprog[T.t.id];
+  tprog[T.t.id] = { best: Math.max(old ? old.best : 0, pct), last: pct }; lsSet(TALK_KEY, JSON.stringify(tprog));
+  checkNewBadges();
+  talkTop(`<div class="done-card"><h2>Koniec rozmowy · ${escapeHtml(T.t.title)}</h2><div class="talk-big">${pct}%</div><p class="talk-p">Samodzielnych odpowiedzi: <b>${T.c} z ${T.n}</b></p>` +
+    (T.miss.length ? `<h3>Warto powtórzyć:</h3>` + T.miss.map((l) => `<p class="talk-p">${escapeHtml(l.pl)}<br><b lang="en" translate="no">${escapeHtml(l.en)}</b></p>`).join("") : `<p class="talk-p">Cała rozmowa bez pomocy. Brawo!</p>`) +
+    `<div class="done-actions"><button class="btn btn-primary" id="talkAgain" type="button">Jeszcze raz</button><button class="btn btn-ghost" id="talkList" type="button">Lista rozmów</button></div></div>`);
+  talkSession = null;
+  document.getElementById("talkAgain").addEventListener("click", () => talkIntro(T.t.id));
+  document.getElementById("talkList").addEventListener("click", renderTalkHome);
+  window.scrollTo(0, 0);
+}
+// test autora (konsola przeglądarki: checkTalks()) – każda zapisana wersja musi być przyjęta, także bez znaków i małymi literami
+function checkTalks() {
+  const e = [], ids = new Set();
+  TALKS.forEach((t) => { const E = (m) => e.push(t.id + ": " + m);
+    if (ids.has(t.id)) E("powtórzone id"); ids.add(t.id);
+    if (t.lines.filter((l) => l.me).length < 4) E("za mało odpowiedzi ucznia");
+    t.lines.forEach((l, i) => {
+      if (i && !l.me === !t.lines[i - 1].me) E("dwie kwestie tej samej osoby z rzędu: " + l.en);
+      [l.en].concat(l.alt || []).forEach((x) => { if (/[ąćęłńśźż]/i.test(x)) E("polska litera: " + x); if (!/[.?!]$/.test(x)) E("brak znaku na końcu: " + x); });
+      const pl = l.pl.replace(/ \([^)]*\)$/, "");
+      if (!/[.?!]$/.test(pl)) E("brak znaku na końcu polskiego: " + l.pl);
+      if (/\?/.test(pl) !== /\?/.test(l.en)) E("pytanie tylko w jednym języku: " + l.en);
+      if (l.me) {
+        [l.en].concat(l.alt || []).forEach((x) => { if (!talkOk(l, x)) E("nie przyjmuje: " + x); if (!talkOk(l, x.toLowerCase().replace(/[.,?!]/g, ""))) E("mikrofon nie przyjmuje: " + x); });
+        const v = [l.en].concat(l.alt || []).map((x) => canonFull(x)); if (new Set(v).size !== v.length) E("powtórzony wariant: " + l.en);
+      }
+    });
+  });
+  LEVELS.forEach((lv) => lv.structures.forEach((st) => buildDrills(st).forEach((d) => { if (!isAccepted(d, tilesOf(d).join(" "))) e.push("klocki: " + d.en); })));
+  return e;
+}
+
 // --- Przełączanie sekcji Gramatyka / Słówka ---
 function showSection(section) {
   if (section === "vocab") {
@@ -7419,6 +7634,10 @@ function showSection(section) {
     irrSession = null;
     switchView("irr-home");
     renderIrrHome();
+  } else if (section === "talk") {
+    talkSession = null;
+    switchView("talk");
+    renderTalkHome();
   } else if (section === "stats") {
     switchView("stats");
     renderStats();
@@ -7526,7 +7745,9 @@ const BADGES = [
   { id: "m1", icon: "⭐", name: "Pierwsza perełka", desc: "Jedna struktura na 90% lub więcej", ok: () => structsAbove(90) >= 1 },
   { id: "m10", icon: "💎", name: "10 perełek", desc: "10 struktur na 90% lub więcej", ok: () => structsAbove(90) >= 10 },
   { id: "irr", icon: "🔤", name: "Nieregularny as", desc: "Zestaw czasowników nieregularnych na 90% lub więcej",
-    ok: () => Object.keys(irrProgress).some((k) => irrProgress[k] && irrProgress[k].best >= 90) }
+    ok: () => Object.keys(irrProgress).some((k) => irrProgress[k] && irrProgress[k].best >= 90) },
+  { id: "talk1", icon: "💬", name: "Pierwsza rozmowa", desc: "Przeprowadź rozmowę po angielsku", ok: () => Object.keys(tprog).length >= 1 },
+  { id: "talkAll", icon: "🎭", name: "Rozmówca", desc: "Wszystkie rozmowy na 80% lub więcej", ok: () => TALKS.every((t) => tprog[t.id] && tprog[t.id].best >= 80) }
 ].concat(["A1", "A2", "B1", "B2", "C1"].map((id) => ({
   id: "lvl" + id, icon: "🎓", name: "Poziom " + id, desc: "Każda struktura poziomu " + id + " na co najmniej 70%", ok: () => levelDone(id)
 })));
