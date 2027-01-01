@@ -403,6 +403,29 @@ mark.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-t
 .cw-ai:hover:not(:disabled) { border-color: var(--accent); }
 .cw-ai:disabled { opacity: 0.4; cursor: default; }
 .cw-ai.busy { opacity: 0.6; }
+.cw-ai[hidden], .cw-tips[hidden] { display: none; }
+.cw-input::placeholder { color: var(--muted); opacity: 1; }
+.cw-ai.txt { border-color: var(--accent); width: auto; min-height: 48px; padding: 8px 16px; font-size: 1rem; font-weight: 700; font-family: inherit; }
+.cw-row { flex-wrap: wrap; }
+.cw-row .cw-input { flex: 1 1 200px; }
+.cw-help { font-size: 1rem; color: var(--muted); }
+.cw-help ol { margin: 0 0 6px; padding-left: 1.4em; }
+.cw-help p { margin: 0; }
+div.cw-src { font-size: 1rem; color: var(--muted); overflow-wrap: anywhere; }
+.cw-src a { color: var(--accent); display: inline-block; }
+.cw-tips { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cw-tips p { margin: 0; width: 100%; font-size: 1rem; }
+.cw-tips p:not(.cw-status) { color: var(--text); }
+.cw-tip {
+  max-width: 100%; overflow-wrap: anywhere;
+  min-height: 48px; padding: 8px 18px; border: 2px solid var(--accent); border-radius: 12px; text-align: left;
+  background: var(--card); color: var(--text); font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+}
+.cw-tip:hover { background: var(--accent-soft); }
+.cw-tip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.cw-tip.ex { width: 100%; }
+.cw-tip.ex span { display: block; font-size: 1rem; font-weight: 400; margin-top: 2px; }
+.cw-tips p.cw-src { color: var(--muted); overflow-wrap: anywhere; }
 .cw-status { font-size: 1rem; color: var(--muted); min-height: 1.1em; }
 .cw-status.err { color: var(--bad); }
 .cw-status.ok { color: var(--good); }
@@ -949,6 +972,14 @@ button:focus-visible, .struct-card:focus-visible, input:focus-visible, textarea:
       <div class="drill-note">Wybierz kategorię i dodaj słowo. Trafi do ćwiczeń tej kategorii i do „Moich słówek”.</div>
 
       <div class="card custom-form">
+        <div class="cw-help" id="cwHelp" hidden>
+          <ol>
+            <li>Wpisz słowo po angielsku <b>albo</b> po polsku.</li>
+            <li>Naciśnij obok „🌐 Podpowiedz”.</li>
+            <li>Chcesz przykład? Naciśnij „✨ Zaproponuj zdanie”.</li>
+          </ol>
+          <p>Wpisany tekst trafia do darmowych stron MyMemory i Tatoeba. Nie wpisuj danych osobowych.</p>
+        </div>
         <label class="cw-label" for="cwCat">Kategoria
           <select id="cwCat" class="word-input cw-input cw-select"></select>
         </label>
@@ -956,28 +987,35 @@ button:focus-visible, .struct-card:focus-visible, input:focus-visible, textarea:
           <input id="cwNewCat" class="word-input cw-input" type="text" maxlength="40" placeholder="np. Sport" autocomplete="off" />
         </label>
         <label class="cw-label">Słowo po angielsku
-          <input id="cwEn" class="word-input cw-input" type="text" placeholder="np. bicycle"
-                 autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <div class="cw-row">
+            <input id="cwEn" class="word-input cw-input" type="text" placeholder="np. bicycle" aria-label="Słowo po angielsku"
+                   maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button type="button" class="cw-ai txt" id="cwEnAuto" aria-label="Podpowiedz słowo po angielsku">🌐 Podpowiedz</button>
+          </div>
         </label>
+        <div class="cw-tips" id="cwEnTips" aria-live="polite" hidden></div>
         <label class="cw-label">Tłumaczenie (polski)
           <div class="cw-row">
-            <input id="cwPl" class="word-input cw-input" type="text" placeholder="np. rower" autocomplete="off" />
-            <button type="button" class="cw-ai" id="cwPlAuto" title="Przetłumacz automatycznie">🌐</button>
+            <input id="cwPl" class="word-input cw-input" type="text" placeholder="np. rower" aria-label="Tłumaczenie po polsku" maxlength="80" autocomplete="off" />
+            <button type="button" class="cw-ai txt" id="cwPlAuto" aria-label="Podpowiedz tłumaczenie po polsku">🌐 Podpowiedz</button>
           </div>
         </label>
+        <div class="cw-tips" id="cwPlTips" aria-live="polite" hidden></div>
         <label class="cw-label">Przykładowe zdanie (angielski)
           <div class="cw-row">
-            <input id="cwEx" class="word-input cw-input" type="text" placeholder="np. I ride my bicycle to work." autocomplete="off" />
-            <button type="button" class="cw-ai" id="cwExGen" title="Wygeneruj przykład">✨</button>
+            <input id="cwEx" class="word-input cw-input" type="text" placeholder="np. I ride my bicycle to work." aria-label="Przykładowe zdanie po angielsku" autocomplete="off" />
+            <button type="button" class="cw-ai txt" id="cwExGen">✨ Zaproponuj zdanie</button>
           </div>
         </label>
+        <div class="cw-tips" id="cwExTips" aria-live="polite" hidden></div>
         <label class="cw-label">Tłumaczenie zdania (polski)
           <div class="cw-row">
-            <input id="cwExPl" class="word-input cw-input" type="text" placeholder="np. Jeżdżę rowerem do pracy." autocomplete="off" />
-            <button type="button" class="cw-ai" id="cwExPlAuto" title="Przetłumacz zdanie">🌐</button>
+            <input id="cwExPl" class="word-input cw-input" type="text" placeholder="np. Jeżdżę rowerem do pracy." aria-label="Tłumaczenie zdania po polsku" autocomplete="off" />
+            <button type="button" class="cw-ai txt" id="cwExPlAuto" aria-label="Podpowiedz tłumaczenie zdania">🌐 Podpowiedz</button>
           </div>
         </label>
-        <div class="cw-status" id="cwStatus"></div>
+        <div class="cw-tips" id="cwExPlTips" aria-live="polite" hidden></div>
+        <div class="cw-status" id="cwStatus" role="status"></div>
         <button class="btn btn-primary" id="cwAdd" type="button" style="width:100%">➕ Dodaj słówko</button>
       </div>
 
@@ -6098,15 +6136,15 @@ async function openCustomManager(catId) {
   cwCurrentCat = catId || "";
   switchView("vocab-custom");
   setCwStatus("", "");
+  clearTips();
   renderCatSelect(cwCurrentCat);
   renderCustomList();
+  if (!ON_CLAUDE) { document.getElementById("cwEn").focus(); return; }
   const sample = await getSample();
   const btns = ["cwPlAuto", "cwExGen", "cwExPlAuto"].map((id) => document.getElementById(id));
   if (!sample) {
     btns.forEach((b) => { if (b) b.disabled = true; });
-    setCwStatus(ON_CLAUDE
-      ? "Automatyczne tłumaczenie (🌐 / ✨) działa po wyrażeniu zgody na użycie Claude. Tutaj wpisz dane ręcznie."
-      : "Wpisz tłumaczenie i przykład ręcznie (automatyczne tłumaczenie działa tylko w wersji na claude.ai).", "");
+    setCwStatus("Automatyczne tłumaczenie (🌐 / ✨) działa po wyrażeniu zgody na użycie Claude. Tutaj wpisz dane ręcznie.", "");
   } else {
     btns.forEach((b) => { if (b) b.disabled = false; });
   }
@@ -6119,6 +6157,11 @@ function renderCustomList() {
   if (!customWords.length && !customCats.length) {
     list.innerHTML = `<div class="cw-empty">Brak własnych słówek — dodaj pierwsze powyżej.</div>`;
     return;
+  }
+  if (customWords.some((w) => w.ex && w.exSrc)) {
+    const note = document.createElement("div");
+    note.className = "cw-src"; note.innerHTML = EX_CREDIT + ".";
+    list.appendChild(note);
   }
   // grupy w kolejności: bez kategorii, zestawy wbudowane, własne kategorie (także puste)
   const order = [""].concat(VOCAB.map((v) => v.id), customCats.map((c) => c.id));
@@ -6154,6 +6197,7 @@ function renderCustomList() {
         <div class="cw-item-main">
           <div class="cw-item-word">${escapeHtml(w.en)} <span>— ${escapeHtml(w.pl)}</span></div>
           ${w.ex ? `<div class="cw-item-ex">${escapeHtml(w.ex)}</div>` : ""}
+          ${w.ex && w.exSrc ? `<div class="cw-src">Autorzy zdania: ${exLink(w.exSrc.id, w.exSrc.by)}</div>` : ""}
         </div>
         <button class="cw-del" type="button">🗑 Usuń</button>`;
       const del = item.querySelector(".cw-del");
@@ -6169,6 +6213,275 @@ function renderCustomList() {
       list.appendChild(item);
     });
   });
+}
+
+// --- Podpowiedzi tłumaczeń poza claude.ai: najpierw słówka z kursu, potem darmowy tłumacz MyMemory ---
+const CW_FIELDS = {   // pole docelowe -> skąd tłumaczymy
+  cwEn: { from: "cwPl", pair: "pl|en", need: "Najpierw wpisz słowo po angielsku albo po polsku." },
+  cwPl: { from: "cwEn", pair: "en|pl", need: "Najpierw wpisz słowo po angielsku albo po polsku." },
+  cwEx: { from: "cwEn", btn: "cwExGen" },   // zdania: patrz suggestExample
+  cwExPl: { from: "cwEx", pair: "en|pl", need: "Najpierw wpisz przykładowe zdanie po angielsku.", sentence: true }
+};
+const EN_CAPITAL = /^(I|I'.*|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|english|polish|german|french|spanish|italian|russian|ukrainian|american|british|european|christmas|easter|poland|england|germany|france|spain|italy|ukraine|europe)$/i;
+const tipRun = { cwEn: 0, cwPl: 0, cwEx: 0, cwExPl: 0 };   // numer pytania w każdym polu: spóźniona odpowiedź na stare pytanie jest pomijana
+
+function clearTips(only) {
+  Object.keys(CW_FIELDS).forEach((id) => {
+    if (only && id !== only) return;
+    tipRun[id]++;
+    document.getElementById(CW_FIELDS[id].btn || id + "Auto").classList.remove("busy");
+    const box = document.getElementById(id + "Tips");
+    box.hidden = true; box.innerHTML = "";
+  });
+}
+function tipKey(s) { return String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim(); }
+function tipBare(s) { return tipKey(s).replace(/^(to|a|an|the) (?=.)/, ""); }
+
+// Porządkuje jedną propozycję; "" = nie nadaje się.
+function tipClean(raw, src, f) {
+  let s = (new DOMParser().parseFromString(String(raw || ""), "text/html").body.textContent || "").replace(/\s+/g, " ").trim();
+  if (f.sentence) {
+    if (!tipKey(s) || tipKey(s) === tipKey(src)) return "";
+    const end = (src.match(/[.?!…]+$/) || [""])[0];   // kończymy tym samym znakiem co zdanie ucznia
+    return s.replace(/[\s.?!…]+$/, "") + end;
+  }
+  s = s.replace(/\([^)]*\)?|["„”“]/g, " ").split(/[,;/|]/)[0].replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").replace(/\s+/g, " ");
+  const toEn = f.pair === "pl|en", srcCap = /^\p{Lu}/u.test(src);
+  if (toEn) s = s.replace(/^(a|an|the) (?=.)/i, "");
+  if (!s || /[\d?!:<>@]/.test(s) || s.length > 60 || s.split(" ").length > src.split(/\s+/).length + 2) return "";
+  if (toEn && /[^\x20-\x7e’éèêïçñ]/.test(s)) return "";
+  if (s.length > 3 && s === s.toUpperCase()) s = s.toLowerCase();
+  if (toEn && EN_CAPITAL.test(s)) s = cap(s);
+  else if (!srcCap && /^\p{Lu}\p{Ll}/u.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1);
+  return s;
+}
+
+// Słówka, które już są w kursie: pewne i działają bez internetu.
+function tipsFromCourse(src, f) {
+  const toEn = f.pair === "pl|en", k = toEn ? tipKey(src) : tipBare(src), out = [];
+  VOCAB.forEach((v) => v.words.forEach((w) => {
+    const hit = toEn ? [w.pl].concat(w.pl.replace(/\([^)]*\)/g, "").split(/[,/]/)).some((x) => tipKey(x) === k) : tipBare(w.en) === k;
+    if (hit) out.push(toEn ? w.en : w.pl);
+  }));
+  return out;
+}
+
+async function askMemory(text, pair) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch("https://api.mymemory.translated.net/get?" + new URLSearchParams({ q: text, langpair: pair }),
+      { signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 429 || +d.responseStatus === 429 || d.quotaFinished === true) throw { limit: true };
+    if (!r.ok || +d.responseStatus !== 200) throw { failed: true };
+    // tylko tłumaczenia dokładnie tego tekstu, a nie podobnych zdań
+    return (Array.isArray(d.matches) ? d.matches : []).filter((m) => m && tipKey(m.segment) === tipKey(text)).map((m) => m.translation);
+  } finally { clearTimeout(timer); }
+}
+
+function tipsUnique(list) {
+  const seen = new Set();
+  return list.filter((s) => { const k = tipKey(s); if (!s || seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// Komunikat tuż pod polem, przy naciśniętym przycisku.
+function tipNote(target, msg, cls) {
+  const box = document.getElementById(target + "Tips"), p = document.createElement("p");
+  p.className = "cw-status" + (cls ? " " + cls : ""); p.textContent = msg;
+  box.innerHTML = ""; box.appendChild(p); box.hidden = false;
+}
+
+async function suggestInto(target) {
+  const f = CW_FIELDS[target], btn = document.getElementById(target + "Auto");
+  const src = document.getElementById(f.from).value.replace(/\s+/g, " ").trim();
+  // naciśnięto przycisk obok wpisanego słowa: tłumaczymy je do drugiego pola
+  if (!tipKey(src) && !f.sentence && tipKey(document.getElementById(target).value)) { clearTips(target); suggestInto(f.from); return; }
+  if (!tipKey(src)) { clearTips(target); tipNote(target, f.need, "err"); document.getElementById(f.from).focus(); return; }
+  if (new TextEncoder().encode(src).length > 450) { clearTips(target); tipNote(target, "To zdanie jest za długie dla tłumacza. Skróć je.", "err"); return; }
+  if (btn.classList.contains("busy")) return;
+  clearTips(target);
+  const run = tipRun[target], course = f.sentence ? [] : tipsFromCourse(src, f);
+  btn.classList.add("busy");
+  setCwStatus("", "");
+  if (course.length) showTips(target, tipsUnique(course).slice(0, 4), false);   // z kursu od razu, z internetu za chwilę
+  else tipNote(target, "Szukam tłumaczenia…", "");
+  let web = [], err = null, unsure = false;
+  // angielskie słowo z kursu jest pewniejsze niż internet, więc wtedy nie pytamy tłumacza
+  if (!(f.pair === "pl|en" && course.length)) try {
+    web = tipsUnique((await askMemory(src, f.pair)).map((s) => tipClean(s, src, f)));
+    if (!f.sentence) web = web.filter((s) => tipKey(s) !== tipKey(src));
+    if (f.pair === "pl|en" && web.length) {
+      // sprawdzenie w drugą stronę: czy angielskie słowo naprawdę znaczy to samo
+      const back = { from: "cwEn", pair: "en|pl" };
+      const n = await Promise.all(web.slice(0, 4).map((s) => askMemory(s, "en|pl")
+        .then((l) => l.filter((x) => tipKey(tipClean(x, s, back)) === tipKey(src)).length, () => 0)));
+      const best = Math.max(...n);   // zostają najczęściej potwierdzone; jedno potwierdzenie bywa pomyłką
+      unsure = best < 2;
+      if (best) web = web.slice(0, 4).map((s, i) => [s, n[i]]).filter(([, k]) => k >= Math.min(best, 2))
+        .sort((a, b) => b[1] - a[1]).map(([s]) => s);
+    }
+  } catch (e) { err = e || {}; }
+  if (run !== tipRun[target]) return;   // w międzyczasie zmieniono słowo
+  btn.classList.remove("busy");
+  const tips = tipsUnique(course.concat(web)).slice(0, f.sentence ? 2 : 4);
+  if (!tips.length) {
+    tipNote(target, !err ? "Tłumacz nie zna tego tekstu. Sprawdź pisownię albo wpisz tłumaczenie samodzielnie."
+      : err.limit ? "Dzisiejszy limit darmowego tłumacza się skończył. Jutro znów zadziała, a teraz wpisz tłumaczenie samodzielnie."
+      : navigator.onLine === false ? "Brak internetu. Wpisz tłumaczenie samodzielnie."
+      : "Tłumacz nie odpowiada. Spróbuj za chwilę albo wpisz tłumaczenie samodzielnie.", "err");
+    return;
+  }
+  showTips(target, tips, unsure);
+}
+
+function showTips(target, tips, unsure) {
+  const box = document.getElementById(target + "Tips"), input = document.getElementById(target);
+  box.innerHTML = `<p>${unsure ? "Tego nie udało mi się potwierdzić. Warto sprawdzić w słowniku:" : "Wybierz właściwe. Tłumacz czasem się myli:"}</p>`;
+  tips.forEach((s) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cw-tip"; b.textContent = s; b.lang = target === "cwEn" ? "en" : "pl";
+    b.translate = false;
+    b.setAttribute("aria-pressed", String(input.value === s));
+    b.addEventListener("click", () => {
+      if (target === "cwEn" && input.value !== s) dropPickedEx();
+      input.value = s;
+      Object.keys(CW_FIELDS).forEach((id) => { if (CW_FIELDS[id].from === target) clearTips(id); });   // tamte były do poprzedniego słowa
+      box.querySelectorAll(".cw-tip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    });
+    box.appendChild(b);
+  });
+  box.hidden = false;
+}
+
+// --- Przykładowe zdania (angielskie z polskim tłumaczeniem) ze zbioru Tatoeba.org, licencja CC BY 2.0 FR ---
+const EX_BAD = /\b(sex\w*|fuck\w*|shit\w*|bitch\w*|ass|asshole|dick|porn\w*|rap(e|ed|ist)|kill\w*|murder\w*|suicide|nazis?|hitler|whores?|sluts?|naked|nude|drunk|bastard|cunt|penis|vagina|damn|crap|piss\w*|condoms?|prostitut\w*|corpse|terrorists?)\b/i;
+
+const EX_BAD_PL = /(^|[^\p{L}])(kurw|chuj|huj|pierdol|jeba|dup[aąeęy]|seks|gwałc|zabi[łlćj]|mord(er|ow)|samobój|porno|nag[aąei](?!\p{L})|trup|dziwk|cip[aąeęy]|gówn)/iu;
+
+async function askTatoeba(word, withPl) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // ten serwis bywa powolny
+  try {
+    const q = { lang: "eng", q: /[ -]/.test(word) ? '"' + word + '"' : "=" + word, sort: "words", limit: 40 };
+    if (withPl) q["trans:lang"] = "pol";
+    const r = await fetch("https://api.tatoeba.org/unstable/sentences?" + new URLSearchParams(q),
+      { signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!r.ok) throw { failed: true };
+    const d = await r.json();
+    return (Array.isArray(d.data) ? d.data : []).filter((s) => s && typeof s.text === "string").map((s) => {
+      const pol = (Array.isArray(s.translations) ? s.translations : []).flat().filter((x) => x && x.lang === "pol" && typeof x.text === "string");
+      const best = pol.find((x) => x.is_direct) || pol[0];
+      return { id: Number.isSafeInteger(s.id) ? s.id : 0, en: s.text.trim(), pl: best ? best.text.trim() : "", direct: !!(best && best.is_direct),
+        by: [...new Set([s.owner, best && best.owner].filter((x) => typeof x === "string" && x))].map((x) => x.slice(0, 40)).join(", ") };
+    }).filter((s) => !withPl || s.pl);
+  } finally { clearTimeout(timer); }
+}
+
+function exPlain(s) { return tipKey(s).replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+
+// Gdy są zdania w znaczeniu wpisanym po polsku (nail: gwóźdź / paznokieć), zostają tylko one. Krótkie i zwykłe idą pierwsze.
+function rankExamples(list, pl) {
+  const stems = exPlain(pl.replace(/\([^)]*\)/g, "")).split(" ").filter((w) => w.length > 2 && w !== "sie").map((w) => w.slice(0, Math.max(3, w.length - 3)));
+  const fits = (s) => { const words = exPlain(s.pl).split(" "); return stems.some((x) => words.some((w) => w.startsWith(x) || x.length > 3 && w.includes(x))); };
+  const score = (s) => {
+    const n = s.en.split(/\s+/).length;
+    return (s.direct ? 2 : 0)
+      - Math.abs(n - 6) * 0.5 - (/\b(Tom|Mary|Ziri|Yazid|Sami|Layla)\b/.test(s.en) ? 2 : 0) - (/^["“]/.test(s.en) ? 3 : 0);
+  };
+  const seen = new Set();
+  const good = list.filter((s) => {
+    const k = tipKey(s.en), n = s.en.split(/\s+/).length;
+    if (n < 3 || n > 16 || s.en.length > 120 || s.pl.length > 160 || EX_BAD.test(s.en) || EX_BAD_PL.test(s.pl) || seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+  const same = good.filter(fits);
+  return (same.length ? same : good).map((s) => [score(s), s]).sort((a, b) => b[0] - a[0]).map(([, s]) => s);
+}
+
+async function suggestExample() {
+  const btn = document.getElementById("cwExGen"), word = tipBare(document.getElementById("cwEn").value);
+  if (btn.classList.contains("busy")) return;
+  clearTips("cwEx");
+  if (!word) { tipNote("cwEx", "Najpierw potrzebne jest słowo po angielsku. Wpisz je albo naciśnij „🌐 Podpowiedz” przy polskim słowie.", "err"); return; }
+  if (EX_BAD.test(word)) { tipNote("cwEx", "Do tego słowa nie podaję gotowych zdań. Wpisz własne.", "err"); return; }
+  setCwStatus("", "");
+  const run = tipRun.cwEx, pl = document.getElementById("cwPl").value;
+  btn.classList.add("busy");
+  tipNote("cwEx", "Szukam zdań… To może potrwać kilkanaście sekund.", "");
+  let list = [], auto = false, err = false;
+  try {
+    list = rankExamples(await askTatoeba(word, true), pl);
+    if (!list.length && run === tipRun.cwEx) {
+      // brak zdań z polskim tłumaczeniem: bierzemy angielskie i tłumaczymy automatycznie
+      tipNote("cwEx", "Szukam dalej… Jeszcze chwila.", "");
+      list = rankExamples(await askTatoeba(word, false), "").slice(0, 3);
+      auto = true;
+      if (list.length && run === tipRun.cwEx) tipNote("cwEx", "Znalazłem zdania, jeszcze je tłumaczę…", "");
+      await Promise.all(list.map(async (s) => {
+        s.pl = await askMemory(s.en, "en|pl").then((l) => l.map((x) => tipClean(x, s.en, CW_FIELDS.cwExPl)).find(Boolean) || "", () => "");
+        if (EX_BAD_PL.test(s.pl)) s.pl = "";
+      }));
+    }
+  } catch (e) { err = true; }
+  if (run !== tipRun.cwEx) return;
+  btn.classList.remove("busy");
+  if (!list.length) {
+    tipNote("cwEx", !err ? "Nie znalazłem zdania z tym słowem. Sprawdź pisownię albo wpisz zdanie samodzielnie."
+      : navigator.onLine === false ? "Brak internetu. Wpisz zdanie samodzielnie."
+      : "Strona ze zdaniami nie odpowiada. Spróbuj za chwilę albo wpisz zdanie samodzielnie.", "err");
+    return;
+  }
+  showExamples(list, 0, auto);
+}
+
+// Podanie źródła wymagane przez licencję: zbiór, licencja, autorzy i adres zdania.
+const EX_CREDIT = `Zdania: <a href="https://tatoeba.org/pl/" target="_blank" rel="noopener noreferrer">Tatoeba.org</a>, licencja <a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noopener noreferrer">CC BY 2.0 FR</a>`;
+function exLink(id, by) {
+  const name = escapeHtml(by || "Tatoeba");
+  return +id > 0 ? `<a href="https://tatoeba.org/pl/sentences/show/${+id}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
+}
+let pickedEx = null;   // zdanie wybrane z propozycji
+// Nowe słowo: zdanie z propozycji do poprzedniego słowa znika (ręcznie wpisane albo poprawione zostaje).
+function dropPickedEx() {
+  const a = document.getElementById("cwEx"), b = document.getElementById("cwExPl");
+  if (pickedEx && a.value === pickedEx.en) {
+    if (b.value !== pickedEx.pl) return;   // poprawione tłumaczenie: zdanie zostaje razem z podpisem autora
+    a.value = ""; b.value = ""; clearTips("cwExPl");
+  }
+  pickedEx = null;
+}
+
+function showExamples(list, from, auto) {
+  const box = document.getElementById("cwExTips"), part = list.slice(from, from + 3);
+  const line = (txt, cls) => { const p = document.createElement("p"); p.textContent = txt; if (cls) p.className = cls; box.appendChild(p); };
+  box.innerHTML = "";
+  line(auto ? "Wybierz zdanie. Polskie tłumaczenie jest automatyczne i może mieć błędy:" : "Wybierz zdanie i sprawdź, czy tłumaczenie pasuje. Wpiszę oba:");
+  part.forEach((s) => {
+    const b = document.createElement("button"), sp = document.createElement("span");
+    b.type = "button"; b.className = "cw-tip ex"; b.translate = false; b.lang = "en"; b.textContent = s.en;
+    sp.lang = "pl"; sp.textContent = s.pl || "(tłumaczenie wpisz samodzielnie)"; b.appendChild(sp);
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => {
+      document.getElementById("cwEx").value = s.en;
+      document.getElementById("cwExPl").value = s.pl;
+      pickedEx = s;
+      clearTips("cwExPl");
+      box.querySelectorAll(".cw-tip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    });
+    box.appendChild(b);
+  });
+  if (list.length > 3) {
+    const m = document.createElement("button");
+    m.type = "button"; m.className = "cw-ai txt"; m.textContent = "🔄 Pokaż inne zdania";
+    m.addEventListener("click", () => {
+      showExamples(list, from + 3 < list.length ? from + 3 : 0, auto);
+      const first = box.querySelector(".cw-tip"); if (first) first.focus({ preventScroll: true });
+    });
+    box.appendChild(m);
+  }
+  const src = document.createElement("p"); src.className = "cw-src";
+  src.innerHTML = EX_CREDIT + ". Autorzy: " + part.map((s) => exLink(s.id, s.by)).join("; ");
+  box.appendChild(src);
+  box.hidden = false;
 }
 
 // Wywołanie AI z obsługą stanu przycisku i błędów.
@@ -6198,7 +6511,7 @@ function addCustomWord() {
   const exPl = document.getElementById("cwExPl").value.trim();
   let cat = document.getElementById("cwCat").value;
   if (!en) { setCwStatus("Podaj słowo po angielsku.", "err"); return; }
-  if (!pl) { setCwStatus("Podaj polskie tłumaczenie" + (ON_CLAUDE ? " (lub użyj 🌐)." : "."), "err"); return; }
+  if (!pl) { setCwStatus("Podaj polskie tłumaczenie" + " (lub użyj 🌐).", "err"); return; }
   if (cat === "__new__") {
     const name = document.getElementById("cwNewCat").value.trim().slice(0, 40);
     if (!name) { setCwStatus("Wpisz nazwę nowej kategorii.", "err"); return; }
@@ -6223,9 +6536,12 @@ function addCustomWord() {
   if (cat) word.cat = cat;
   if (ex) word.ex = ex;
   if (ex && exPl) word.exPl = exPl;
+  if (pickedEx && ex === pickedEx.en) word.exSrc = { id: pickedEx.id, by: pickedEx.by };
+  pickedEx = null;
   customWords.push(word);
   saveCustomWords();
   ["cwEn", "cwPl", "cwEx", "cwExPl"].forEach((id) => { document.getElementById(id).value = ""; });
+  clearTips();
   cwCurrentCat = cat;
   renderCatSelect(cat);
   setCwStatus("Dodano do „" + catTitle(cat) + "”: " + en + " → " + pl, "ok");
@@ -6606,6 +6922,7 @@ function mergeState(r) {
       const word = { en: w.en.slice(0, 80), pl: w.pl.slice(0, 80) };
       if (typeof w.ex === "string" && w.ex) word.ex = w.ex.slice(0, 220);
       if (typeof w.exPl === "string" && w.exPl) word.exPl = w.exPl.slice(0, 220);
+      if (w.exSrc && typeof w.exSrc === "object") word.exSrc = { id: num(w.exSrc.id, 1e12), by: str(w.exSrc.by, 90) };
       if (typeof w.cat === "string" && w.cat) word.cat = w.cat.slice(0, 40);
       customWords.push(word);
     });
@@ -7936,7 +8253,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // nowe funkcje: głos, kopia zapasowa, ukrycie tłumaczenia AI poza claude.ai
   updateVoiceBtn();
   document.getElementById("voiceBtn").addEventListener("click", toggleVoicePanel);
-  if (!ON_CLAUDE) document.querySelectorAll(".cw-ai").forEach((b) => { b.hidden = true; });
+  document.getElementById("cwHelp").hidden = ON_CLAUDE;
+  document.getElementById("cwEnAuto").hidden = ON_CLAUDE;   // na claude.ai tłumaczy Claude (tylko na polski)
   document.getElementById("backupSave").addEventListener("click", backupDownload);
   document.getElementById("backupFile").addEventListener("change", (e) => { backupRead(e.target.files[0]); e.target.value = ""; });
   document.getElementById("backupNo").addEventListener("click", () => {
@@ -8070,17 +8388,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if (isNew) document.getElementById("cwNewCat").focus();
     else cwCurrentCat = e.target.value;
   });
+  document.getElementById("cwEnAuto").addEventListener("click", () => suggestInto("cwEn"));
+  document.getElementById("cwEn").addEventListener("input", dropPickedEx);
+  // zmiana tekstu źródłowego unieważnia stare podpowiedzi
+  Object.keys(CW_FIELDS).forEach((id) => document.getElementById(CW_FIELDS[id].from).addEventListener("input", () => clearTips(id)));
   document.getElementById("cwPlAuto").addEventListener("click", (e) => {
+    if (!ON_CLAUDE) { suggestInto("cwPl"); return; }
     const en = document.getElementById("cwEn").value.trim();
     if (!en) { setCwStatus("Najpierw wpisz słowo po angielsku.", "err"); return; }
     runAi(e.currentTarget, () => aiTranslateWord(en), "cwPl");
   });
   document.getElementById("cwExGen").addEventListener("click", (e) => {
+    if (!ON_CLAUDE) { suggestExample(); return; }
     const en = document.getElementById("cwEn").value.trim();
     if (!en) { setCwStatus("Najpierw wpisz słowo po angielsku.", "err"); return; }
     runAi(e.currentTarget, () => aiGenerateExample(en), "cwEx");
   });
   document.getElementById("cwExPlAuto").addEventListener("click", (e) => {
+    if (!ON_CLAUDE) { suggestInto("cwExPl"); return; }
     const ex = document.getElementById("cwEx").value.trim();
     if (!ex) { setCwStatus("Najpierw wpisz lub wygeneruj zdanie po angielsku.", "err"); return; }
     runAi(e.currentTarget, () => aiTranslateSentence(ex), "cwExPl");
